@@ -15,7 +15,7 @@ import type { IssuedLink } from "../invitations";
 import { confirmationEmail, replacementLinkEmail, welcomeEmail, type Rendered } from "./templates";
 
 export type SendResult = { ok: boolean };
-type EmailType = "confirmation" | "welcome" | "welcome_reissue" | "replacement_link";
+type EmailType = "confirmation" | "welcome" | "welcome_reissue" | "extra_links" | "replacement_link";
 type Refs = { memberId?: string; joinRequestId?: string };
 
 let cached: Transporter | null | undefined;
@@ -102,7 +102,10 @@ export const sendWelcomeEmail = (to: string, name: string, links: IssuedLink[], 
   send("welcome", to, welcomeEmail(name, links), { memberId });
 
 export const sendReissuedLinksEmail = (to: string, name: string, links: IssuedLink[], memberId?: string) =>
-  send("welcome_reissue", to, welcomeEmail(name, links, { reissued: true }), { memberId });
+  send("welcome_reissue", to, welcomeEmail(name, links, { kind: "reissued" }), { memberId });
+
+export const sendExtraLinksEmail = (to: string, name: string, links: IssuedLink[], memberId?: string) =>
+  send("extra_links", to, welcomeEmail(name, links, { kind: "extra" }), { memberId });
 
 export const sendReplacementLinkEmail = (to: string, inviterName: string, link: IssuedLink, memberId?: string) =>
   send("replacement_link", to, replacementLinkEmail(inviterName, link), { memberId });

@@ -1,13 +1,15 @@
 /**
- * Database schema. Terminology: a "circle" is what the original spec calls a "crew":
- * a small accountability group (up to CIRCLE_MAX_MEMBERS) whose conversation happens
- * in a group text, not on this site.
+ * Database schema.
+ *
+ * The site tracks invitations and who invited whom. The groups themselves ("circles")
+ * are group texts people run on their own phones, which the site can't see, so it
+ * doesn't model or limit them. The `circles` and `circle_memberships` tables are kept
+ * only for data created before that decision; new code doesn't write to them.
  *
  * Integrity rules enforced here (not only in code):
  * - One member per normalized email.
  * - An invitation token hash is unique.
- * - At most one *live* (available or pending) invitation per inviter/circle/slot.
- * - At most one *active* membership per member/circle.
+ * - At most one *live* (available or pending) invitation per inviter and slot number.
  * - At most one *open* join request per invitation.
  */
 import { sql } from "drizzle-orm";
@@ -104,9 +106,9 @@ export const invitations = pgTable(
     inviterMemberId: uuid("inviter_member_id")
       .notNull()
       .references((): AnyPgColumn => members.id),
-    circleId: uuid("circle_id")
-      .notNull()
-      .references(() => circles.id),
+    // Legacy: set only on invitations created while circles were modelled.
+    circleId: uuid("circle_id").references(() => circles.id),
+    // 1, 2, 3, … per inviter. Members start with 5; an admin can grant more.
     slotNumber: integer("slot_number").notNull(),
     status: invitationStatus("status").notNull().default("available"),
     pendingSince: ts("pending_since"),
@@ -120,14 +122,14 @@ export const invitations = pgTable(
   },
   (t) => [
     uniqueIndex("invitations_token_hash_key").on(t.tokenHash),
-    uniqueIndex("invitations_live_slot_key")
-      .on(t.inviterMemberId, t.circleId, t.slotNumber)
+    uniqueIndex("invitations_live_slot_per_inviter_key")
+      .on(t.inviterMemberId, t.slotNumber)
       .where(sql`${t.status} in ('available', 'pending')`),
     index("invitations_inviter_idx").on(t.inviterMemberId),
     index("invitations_pending_expiry_idx")
       .on(t.expiresAt)
       .where(sql`${t.status} = 'pending'`),
-    check("invitations_slot_range", sql`${t.slotNumber} between 1 and 5`),
+    check("invitations_slot_positive", sql`${t.slotNumber} >= 1`),
   ],
 );
 

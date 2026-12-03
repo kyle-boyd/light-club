@@ -3,6 +3,7 @@
  *
  *   pnpm admin find <email>                   who they are, who invited them, circles, links, emails
  *   pnpm admin resend-links <email>           new links for their unused slots, emailed to them
+ *   pnpm admin give-links <email> [n]         n more links (default 5), emailed; old links keep working
  *   pnpm admin revoke <invitationId> [--replace] [--email]
  *   pnpm admin deactivate <email>             their unused/in-progress links stop working
  *   pnpm admin forget <email>                 deletion request: deactivate and anonymise
@@ -11,7 +12,7 @@
  */
 import "dotenv/config";
 import { closeDb } from "../src/server/db/client";
-import { deactivate, findMember, forget, recentEmailFailures, resendLinks, revoke } from "../src/server/admin";
+import { deactivate, findMember, forget, giveMoreLinks, recentEmailFailures, resendLinks, revoke } from "../src/server/admin";
 
 const [cmd, arg, ...rest] = process.argv.slice(2);
 const flags = new Set(rest);
@@ -28,6 +29,13 @@ async function main() {
       if (!r.found) console.log("No member with that email.");
       else if (!r.links.length) console.log("They have no unused links to replace.");
       else console.log(`Issued ${r.links.length} new link(s); emailed: ${r.emailed ? "yes" : "NO (see email-failures)"}.`);
+      break;
+    }
+    case "give-links": {
+      const r = await giveMoreLinks(arg, rest[0] ? Number(rest[0]) : undefined);
+      if (!r.found) console.log("No member with that email.");
+      else if (!r.links.length) console.log("They're deactivated; nothing added.");
+      else console.log(`Added ${r.links.length} link(s); emailed: ${r.emailed ? "yes" : "NO"}.\n${r.links.map((l) => `  ${l.slot}. ${l.url}`).join("\n")}`);
       break;
     }
     case "revoke": {
@@ -47,7 +55,7 @@ async function main() {
       break;
     }
     default:
-      console.log("Commands: find, resend-links, revoke, deactivate, forget, email-failures. See scripts/admin.ts.");
+      console.log("Commands: find, resend-links, give-links, revoke, deactivate, forget, email-failures. See scripts/admin.ts.");
   }
 }
 

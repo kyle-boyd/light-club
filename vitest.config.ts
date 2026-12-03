@@ -13,8 +13,6 @@ export default defineConfig({
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://postgres@localhost:5433/lightclub_test",
       APP_URL: "https://lightclub.test",
       INVITATION_COOLDOWN_DAYS: "14",
-      CIRCLE_MIN_MEMBERS: "2",
-      CIRCLE_MAX_MEMBERS: "6",
       EMAIL_TRANSPORT: "json",
       CONTACT_EMAIL: "hello@lightclub.test",
     },

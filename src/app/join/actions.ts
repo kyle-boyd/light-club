@@ -11,7 +11,6 @@ export type JoinProblem =
   | "used"
   | "expired"
   | "pending"
-  | "full"
   | "emailTaken"
   | "confirmInvalid"
   | "confirmExpired"
@@ -74,8 +73,6 @@ export async function confirmJoinAction(token: string, _prev: ConfirmJoinState):
         return { status: "problem", problem: "alreadyConfirmed" };
       case "email_taken":
         return { status: "problem", problem: "emailTaken" };
-      case "full":
-        return { status: "problem", problem: "full" };
       case "expired":
         return { status: "problem", problem: "confirmExpired" };
       default:

@@ -7,6 +7,7 @@ import {
   createFounderAction,
   deactivateAction,
   forgetAction,
+  giveMoreLinksAction,
   loginAction,
   logoutAction,
   resendLinksAction,
@@ -75,8 +76,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <dl className="admin-stats">
         <div><dt className="mono">Members</dt><dd>{stats.members}</dd></div>
-        <div><dt className="mono">Active circles</dt><dd>{stats.active_circles}</dd></div>
-        <div><dt className="mono">Forming circles</dt><dd>{stats.forming_circles}</dd></div>
+        <div><dt className="mono">Joined (7d)</dt><dd>{stats.joined_7d}</dd></div>
+        <div><dt className="mono">Unused links</dt><dd>{stats.unused_links}</dd></div>
         <div><dt className="mono">Pending invitations</dt><dd>{stats.pending_invitations}</dd></div>
         <div><dt className="mono">Failed emails (7d)</dt><dd>{stats.failed_emails_7d}</dd></div>
       </dl>
@@ -100,14 +101,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               Invited by: {found.invitedBy ? `${found.invitedBy.name} (${found.invitedBy.email})` : "nobody (founder)"}
             </p>
 
-            <h3 className="mono">Circles</h3>
+            <h3 className="mono">People they invited ({found.invited.length})</h3>
             <ul>
-              {found.memberships.map((c) => (
-                <li key={c.circleId}>
-                  {c.startedByThem ? "Their own circle" : "Joined circle"} · {c.members} member(s) · circle {c.circleStatus} ·
-                  membership {c.membershipStatus}
-                </li>
-              ))}
+              {found.invited.length ? (
+                found.invited.map((p) => (
+                  <li key={p.email}>
+                    {p.name} · {p.email} · joined {fmt(p.joined)}
+                  </li>
+                ))
+              ) : (
+                <li>Nobody yet</li>
+              )}
             </ul>
 
             <h3 className="mono">Their invitation links</h3>
@@ -152,6 +156,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </ul>
 
             <div className="admin-actions">
+              <AdminForm action={giveMoreLinksAction} submit="Give 5 more links">
+                <input type="hidden" name="email" value={found.member.email} />
+              </AdminForm>
               <AdminForm action={resendLinksAction} submit="Replace unused links and email them">
                 <input type="hidden" name="email" value={found.member.email} />
               </AdminForm>
@@ -175,7 +182,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <section className="admin-card" aria-labelledby="founder-h">
         <h2 id="founder-h">Add a founding member</h2>
-        <p className="dim">For the first people in. They get their own circle and five links, emailed and shown here once.</p>
+        <p className="dim">For the first people in. They get five links, emailed and shown here once. Use “Give 5 more links” on a member for more.</p>
         <AdminForm action={createFounderAction} submit="Create founder">
           <div className="field">
             <label htmlFor="f-name">First name</label>

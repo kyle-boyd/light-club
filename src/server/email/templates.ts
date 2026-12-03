@@ -62,12 +62,25 @@ export function confirmationEmail(name: string, confirmUrl: string): Rendered {
   };
 }
 
-export function welcomeEmail(name: string, links: IssuedLink[], opts: { reissued?: boolean } = {}): Rendered {
-  const intro = opts.reissued
-    ? "Here are fresh invitation links. They replace any unused links we sent you before; those no longer work."
-    : "You're in. Welcome to Light Club.";
+export function welcomeEmail(
+  name: string,
+  links: IssuedLink[],
+  opts: { kind?: "welcome" | "reissued" | "extra" } = {},
+): Rendered {
+  const kind = opts.kind ?? "welcome";
+  const intro =
+    kind === "reissued"
+      ? "Here are fresh invitation links. They replace any unused links we sent you before; those no longer work."
+      : kind === "extra"
+        ? `Here are ${links.length} more invitation links. Your earlier links still work.`
+        : "You're in. Welcome to Light Club.";
   return {
-    subject: opts.reissued ? "Your new Light Club invitation links" : "You're in. Welcome to Light Club.",
+    subject:
+      kind === "reissued"
+        ? "Your new Light Club invitation links"
+        : kind === "extra"
+          ? `${links.length} more Light Club invitation links`
+          : "You're in. Welcome to Light Club.",
     text: [
       `Hi ${name},`,
       "",
@@ -79,18 +92,18 @@ export function welcomeEmail(name: string, links: IssuedLink[], opts: { reissued
       "Fridays:",
       FRIDAY,
       "",
-      "Your five invitation links. Each works once. Send them however you like: by text, email, or in person. Whoever uses one joins your circle.",
+      `Your ${links.length === 1 ? "invitation link" : `${links.length} invitation links`}. Each works once. Send them however you like: by text, email, or in person. Then start a group text with the people who join. Keep it small; six is plenty.`,
       ...links.map((l) => `${l.slot}. ${l.url}`),
       "",
       "Save this email. We only store scrambled versions of these links, so we can't show them to you again.",
     ].join("\n"),
     html: frame(
-      h(opts.reissued ? "Fresh links." : "You're in.") +
+      h(kind === "reissued" ? "Fresh links." : kind === "extra" ? "More links." : "You're in.") +
         p(`Hi ${escapeHtml(name)}, ${escapeHtml(intro)}`) +
         p(`<b>The commitment.</b> ${COMMITMENT}`) +
         p(`<b>Fridays.</b> ${FRIDAY}`) +
         p(
-          "<b>Your five invitation links.</b> Each works once. Send them however you like: by text, email, or in person. Whoever uses one joins your circle.",
+          `<b>Your ${links.length} invitation links.</b> Each works once. Send them however you like: by text, email, or in person. Then start a group text with the people who join. Keep it small; six is plenty.`,
         ) +
         linkList(links) +
         p(`<b>Save this email.</b> We can't show these links to you again.`),

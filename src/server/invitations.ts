@@ -6,8 +6,11 @@
  *   1. startJoin: the visitor submits name, email and the commitment. The invitation
  *      becomes "pending" and a confirmation link is emailed. No member exists yet.
  *   2. confirmJoin: the visitor clicks the emailed link. In one transaction we create
- *      the member, add them to the inviter's circle, consume the invitation, start the
- *      member's own circle and issue their five invitation links.
+ *      the member (recording who invited them), consume the invitation and issue the
+ *      member's five invitation links.
+ *
+ * Groups ("circles") are group texts people run themselves; the site can't see them,
+ * so it doesn't model or limit them. It tracks invitations and who invited whom.
  *
  * Opening an invitation link (inspectInvitation) never changes anything.
  * A pending invitation that isn't confirmed within the cooldown is expired by
@@ -16,18 +19,10 @@
  * Raw tokens are only ever returned to the caller (to show or email once); the
  * database stores hashes.
  */
-import { and, count, eq, inArray, lt } from "drizzle-orm";
+import { and, eq, inArray, lt, max } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { getDb, type Tx } from "./db/client";
-import {
-  circleMemberships,
-  circles,
-  invitations,
-  joinRequests,
-  members,
-  type Invitation,
-  type Member,
-} from "./db/schema";
+import { invitations, joinRequests, members, type Invitation } from "./db/schema";
 import { confirmationUrl, generateToken, hashToken, invitationUrl, looksLikeToken } from "./tokens";
 import { normalizeEmail, validateJoinInput, type FieldErrors } from "./validation";
 
@@ -43,50 +38,25 @@ function isUniqueViolation(err: unknown, constraint?: string): boolean {
   return pg?.code === "23505" && (!constraint || pg.constraint_name === constraint);
 }
 
-async function activeMemberCount(tx: Tx, circleId: string): Promise<number> {
-  const [row] = await tx
-    .select({ n: count() })
-    .from(circleMemberships)
-    .where(and(eq(circleMemberships.circleId, circleId), eq(circleMemberships.status, "active")));
-  return row?.n ?? 0;
-}
-
-/** Lock the circle row so concurrent joins for the last seat are serialised. */
-async function lockCircle(tx: Tx, circleId: string) {
-  const [circle] = await tx.select().from(circles).where(eq(circles.id, circleId)).for("update");
-  return circle;
-}
-
 /** A pending invitation past its cooldown is treated as expired even before the sweep runs. */
 function isStalePending(inv: Invitation, at: Date) {
   return inv.status === "pending" && inv.expiresAt !== null && inv.expiresAt <= at;
 }
 
-async function issueInvitations(
-  tx: Tx,
-  inviterMemberId: string,
-  circleId: string,
-  slots: number[],
-): Promise<IssuedLink[]> {
+async function issueInvitations(tx: Tx, inviterMemberId: string, slots: number[]): Promise<IssuedLink[]> {
   const issued = slots.map((slot) => ({ slot, raw: generateToken() }));
   if (issued.length) {
-    await tx.insert(invitations).values(
-      issued.map(({ slot, raw }) => ({ tokenHash: hashToken(raw), inviterMemberId, circleId, slotNumber: slot })),
-    );
+    await tx
+      .insert(invitations)
+      .values(issued.map(({ slot, raw }) => ({ tokenHash: hashToken(raw), inviterMemberId, slotNumber: slot })));
   }
   return issued.map(({ slot, raw }) => ({ slot, url: invitationUrl(raw) }));
 }
 
-/** Start a member's own circle and give them their invitation links into it. */
-async function startCircleFor(tx: Tx, member: Member): Promise<{ circleId: string; links: IssuedLink[] }> {
-  const [circle] = await tx
-    .insert(circles)
-    .values({ createdByMemberId: member.id, maxMembers: config.circleMaxMembers })
-    .returning();
-  await tx.insert(circleMemberships).values({ circleId: circle.id, memberId: member.id });
+/** A new member's starting links: slots 1..N. */
+async function issueStartingLinks(tx: Tx, memberId: string): Promise<IssuedLink[]> {
   const slots = Array.from({ length: config.invitationsPerMember }, (_, i) => i + 1);
-  const links = await issueInvitations(tx, member.id, circle.id, slots);
-  return { circleId: circle.id, links };
+  return issueInvitations(tx, memberId, slots);
 }
 
 // -----------------------------------------------------------------------------
@@ -98,7 +68,6 @@ export type InvitationState =
   | { state: "pending" } // someone has started joining with this link
   | { state: "used" }
   | { state: "expired" }
-  | { state: "full" }
   | { state: "invalid" };
 
 export async function inspectInvitation(rawToken: string): Promise<InvitationState> {
@@ -116,14 +85,6 @@ export async function inspectInvitation(rawToken: string): Promise<InvitationSta
   if (inv.status === "expired" || isStalePending(inv, now())) return { state: "expired" };
   if (inv.status === "revoked" || row.inviterStatus !== "active") return { state: "invalid" };
   if (inv.status === "pending") return { state: "pending" };
-
-  const [{ n }] = await db
-    .select({ n: count() })
-    .from(circleMemberships)
-    .where(and(eq(circleMemberships.circleId, inv.circleId), eq(circleMemberships.status, "active")));
-  const [circle] = await db.select({ max: circles.maxMembers }).from(circles).where(eq(circles.id, inv.circleId));
-  if (n >= circle.max) return { state: "full" };
-
   return { state: "valid", inviterName: row.inviterName };
 }
 
@@ -145,7 +106,6 @@ export type StartJoinResult =
   | { status: "pending" }
   | { status: "used" }
   | { status: "expired" }
-  | { status: "full" }
   | { status: "invalid" };
 
 export async function startJoin(
@@ -211,10 +171,7 @@ export async function startJoin(
       };
     }
 
-    // Available: check the circle still has room before reserving the link.
-    const circle = await lockCircle(tx, inv.circleId);
-    if ((await activeMemberCount(tx, inv.circleId)) >= circle.maxMembers) return { status: "full" };
-
+    // Available: reserve it.
     await tx
       .update(invitations)
       .set({
@@ -254,13 +211,10 @@ export type ConfirmJoinResult =
   | {
       status: "joined";
       member: { id: string; displayName: string; email: string };
-      joinedCircleId: string;
-      ownCircleId: string;
       links: IssuedLink[];
     }
   | { status: "already_confirmed" } // the link was used before; the links went out by email
   | { status: "email_taken" }
-  | { status: "full" }
   | { status: "expired" }
   | { status: "invalid" };
 
@@ -300,13 +254,6 @@ export async function confirmJoin(rawConfirmToken: string): Promise<ConfirmJoinR
         return { status: "email_taken" };
       }
 
-      const circle = await lockCircle(tx, inv.circleId);
-      const seated = await activeMemberCount(tx, inv.circleId);
-      if (seated >= circle.maxMembers) {
-        await release();
-        return { status: "full" };
-      }
-
       const [member] = await tx
         .insert(members)
         .values({
@@ -320,15 +267,6 @@ export async function confirmJoin(rawConfirmToken: string): Promise<ConfirmJoinR
         .returning();
 
       await tx
-        .insert(circleMemberships)
-        .values({ circleId: inv.circleId, memberId: member.id, sourceInvitationId: inv.id });
-
-      // The minimum governs formation only: a circle that has formed never "un-forms".
-      if (!circle.activatedAt && seated + 1 >= config.circleMinMembers) {
-        await tx.update(circles).set({ status: "active", activatedAt: at }).where(eq(circles.id, circle.id));
-      }
-
-      await tx
         .update(invitations)
         .set({ status: "consumed", consumedAt: at, acceptedByMemberId: member.id, updatedAt: at })
         .where(eq(invitations.id, inv.id));
@@ -337,13 +275,11 @@ export async function confirmJoin(rawConfirmToken: string): Promise<ConfirmJoinR
         .set({ status: "confirmed", confirmedAt: at, memberId: member.id })
         .where(eq(joinRequests.id, req.id));
 
-      const own = await startCircleFor(tx, member);
+      const links = await issueStartingLinks(tx, member.id);
       return {
         status: "joined",
         member: { id: member.id, displayName: member.displayName, email: member.email },
-        joinedCircleId: inv.circleId,
-        ownCircleId: own.circleId,
-        links: own.links,
+        links,
       };
     });
   } catch (err) {
@@ -431,7 +367,7 @@ export async function expireStalePending(at: Date = now()): Promise<ReplacedInvi
 // Operations
 // -----------------------------------------------------------------------------
 
-/** Create a founding member with their own circle and invitation links. No invitation needed. */
+/** Create a founding member with their starting invitation links. No invitation needed. */
 export async function createFounder(input: { displayName: string; email: string }) {
   const parsed = validateJoinInput({ ...input, commitment: true });
   if (!parsed.ok) throw new Error(`Invalid founder details: ${JSON.stringify(parsed.errors)}`);
@@ -446,8 +382,8 @@ export async function createFounder(input: { displayName: string; email: string 
         commitmentAcceptedAt: now(),
       })
       .returning();
-    const own = await startCircleFor(tx, member);
-    return { member, circleId: own.circleId, links: own.links };
+    const links = await issueStartingLinks(tx, member.id);
+    return { member, links };
   });
 }
 
@@ -517,5 +453,24 @@ export async function revokeInvitation(
       replacesInvitationId: old.id,
     });
     return { revoked: true, replacement: { slot: old.slotNumber, url: invitationUrl(raw) } };
+  });
+}
+
+/**
+ * Give a member more invitation links (slots continue from their highest so far).
+ * Serialised per member by locking their row, so two grants can't pick the same slots.
+ */
+export async function grantMoreInvitations(memberId: string, n = config.invitationsPerMember): Promise<IssuedLink[]> {
+  if (!Number.isInteger(n) || n < 1 || n > 20) throw new Error("Grant between 1 and 20 links at a time.");
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    const [m] = await tx.select().from(members).where(eq(members.id, memberId)).for("update");
+    if (!m || m.status !== "active") return [];
+    const [{ top }] = await tx
+      .select({ top: max(invitations.slotNumber) })
+      .from(invitations)
+      .where(eq(invitations.inviterMemberId, memberId));
+    const start = (top ?? 0) + 1;
+    return issueInvitations(tx, memberId, Array.from({ length: n }, (_, i) => start + i));
   });
 }

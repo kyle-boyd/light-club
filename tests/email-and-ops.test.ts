@@ -3,7 +3,7 @@ import { confirmJoin, inspectInvitation } from "@/server/invitations";
 import { confirmationEmail, escapeHtml, replacementLinkEmail, welcomeEmail } from "@/server/email/templates";
 import { resetTransportForTests, sendWelcomeEmail } from "@/server/email/send";
 import { runExpiryJob } from "@/server/jobs";
-import { deactivate, findMember, forget, resendLinks } from "@/server/admin";
+import { deactivate, findMember, forget, giveMoreLinks, resendLinks } from "@/server/admin";
 import { GET as cron } from "@/app/api/cron/expire-invitations/route";
 import { founder, q, start, tokenOf } from "./helpers";
 
@@ -102,16 +102,17 @@ describe("daily expiry job", () => {
 });
 
 describe("admin tools", () => {
-  it("find shows inviter, both circles, and invitation statuses", async () => {
+  it("find shows who invited them, who they invited, and invitation statuses", async () => {
     const f = await founder();
     const r = await confirmJoin(await start(f.tokens[0], "Ana", "ana@example.com"));
     if (r.status !== "joined") throw new Error(r.status);
     const info = await findMember("ANA@example.com");
     expect(info?.invitedBy).toEqual({ name: "Founder", email: "founder@example.com" });
-    expect(info?.memberships).toHaveLength(2);
+    expect(info?.invited).toEqual([]);
     expect(info?.invitations.filter((i) => i.status === "available")).toHaveLength(5);
     const fi = await findMember("founder@example.com");
     expect(fi?.invitations.find((i) => i.slot === 1)?.acceptedBy).toBe("Ana");
+    expect(fi?.invited.map((p) => p.name)).toEqual(["Ana"]);
   });
 
   it("resend-links issues new links, emails them, and kills the old ones", async () => {
@@ -121,6 +122,22 @@ describe("admin tools", () => {
     expect(r.found && r.emailed).toBe(true);
     expect(await inspectInvitation(f.tokens[0])).toEqual({ state: "invalid" });
     if (r.found) expect((await inspectInvitation(tokenOf(r.links[0].url))).state).toBe("valid");
+  });
+
+  it("give-links adds five links, emails them, and keeps the old ones working", async () => {
+    const f = await founder();
+    const r = await giveMoreLinks("founder@example.com");
+    expect(r.found && r.links.map((l) => l.slot)).toEqual([6, 7, 8, 9, 10]);
+    expect(r.found && r.emailed).toBe(true);
+    expect((await inspectInvitation(f.tokens[0])).state).toBe("valid");
+    const [ev] = await q<{ type: string }>("select type from email_events");
+    expect(ev.type).toBe("extra_links");
+  });
+
+  it("the extra-links email says the earlier links still work", () => {
+    const m = welcomeEmail("Kyle", [{ slot: 6, url: "https://lightclub.test/join/x" }], { kind: "extra" });
+    expect(m.subject).toBe("1 more Light Club invitation links");
+    expect(m.text).toContain("Your earlier links still work");
   });
 
   it("deactivating a member turns off their links", async () => {

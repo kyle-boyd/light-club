@@ -21,7 +21,7 @@ export default function PrivacyPage() {
               <ul>
                 <li>The first name and email address you give us.</li>
                 <li>When you accepted the commitment.</li>
-                <li>Which invitation you used, and so who invited you and which circle you joined.</li>
+                <li>Which invitation you used, and so who invited you.</li>
                 <li>A record of the emails we send you (type, time, and whether it went through), not their contents.</li>
                 <li>
                   To stop abuse, a scrambled (one-way hashed) version of your connection&apos;s IP address, kept for about two
@@ -31,8 +31,7 @@ export default function PrivacyPage() {
 
               <h2>Why</h2>
               <p>
-                To send you a confirmation link and your five invitation links, to make sure each link is used once, and to
-                keep circles to six people.
+                To send you a confirmation link and your invitation links, and to make sure each link is used once.
               </p>
 
               <h2>What we don&apos;t do</h2>

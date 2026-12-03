@@ -24,15 +24,7 @@ export const config = {
   get invitationCooldownDays() {
     return intFromEnv("INVITATION_COOLDOWN_DAYS", 14);
   },
-  /** A circle becomes "active" once it has this many members. Governs formation only. */
-  get circleMinMembers() {
-    return intFromEnv("CIRCLE_MIN_MEMBERS", 2);
-  },
-  /** Hard cap on members per circle, enforced when joining. */
-  get circleMaxMembers() {
-    return intFromEnv("CIRCLE_MAX_MEMBERS", 6);
-  },
-  /** Invitations issued to each new member. */
+  /** Invitations issued to each new member (an admin can grant more). */
   get invitationsPerMember() {
     return 5;
   },

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   confirmJoin,
   expireStalePending,
+  grantMoreInvitations,
   inspectInvitation,
   reissueAvailableInvitations,
   revokeInvitation,
@@ -17,21 +18,23 @@ afterEach(() => {
 });
 
 describe("issuing invitations", () => {
-  it("gives a founder exactly five unique links, tied to their own circle", async () => {
+  it("gives a founder exactly five unique links", async () => {
     const f = await founder();
     expect(f.links).toHaveLength(5);
     expect(new Set(f.tokens).size).toBe(5);
     expect(f.links.map((l) => l.slot)).toEqual([1, 2, 3, 4, 5]);
     expect(f.links[0].url).toMatch(/^https:\/\/lightclub\.test\/join\/[A-Za-z0-9_-]{43}$/);
-    const rows = await q<{ inviter_member_id: string; circle_id: string; status: string }>(
+    const rows = await q<{ inviter_member_id: string; circle_id: string | null; status: string }>(
       "select inviter_member_id, circle_id, status from invitations",
     );
     expect(rows).toHaveLength(5);
     for (const r of rows) {
       expect(r.inviter_member_id).toBe(f.member.id);
-      expect(r.circle_id).toBe(f.circleId);
+      expect(r.circle_id).toBeNull();
       expect(r.status).toBe("available");
     }
+    // Circles aren't modelled any more.
+    expect(await q("select id from circles")).toHaveLength(0);
   });
 
   it("stores only hashes, never raw tokens", async () => {
@@ -151,47 +154,24 @@ describe("joining", () => {
     expect(await inspectInvitation(f.tokens[0])).toEqual({ state: "valid", inviterName: "Founder" });
   });
 
-  it("a successful join creates one member, two circle memberships and five new links", async () => {
+  it("a successful join creates one member, records who invited them, and issues five new links", async () => {
     const f = await founder();
     const r = await confirmJoin(await start(f.tokens[0], "Ana", "ana@example.com"));
     if (r.status !== "joined") throw new Error(r.status);
-
-    expect(r.joinedCircleId).toBe(f.circleId);
-    expect(r.ownCircleId).not.toBe(f.circleId);
     expect(r.links).toHaveLength(5);
+    expect(r.links.map((l) => l.slot)).toEqual([1, 2, 3, 4, 5]);
 
     const [m] = await q<{ invited_by_member_id: string; display_name: string }>(
       `select invited_by_member_id, display_name from members where id = '${r.member.id}'`,
     );
     expect(m).toEqual({ invited_by_member_id: f.member.id, display_name: "Ana" });
-
-    const memberships = await q<{ circle_id: string }>(
-      `select circle_id from circle_memberships where member_id = '${r.member.id}' and status = 'active'`,
-    );
-    expect(memberships.map((x) => x.circle_id).sort()).toEqual([f.circleId, r.ownCircleId].sort());
-
-    const own = await q(`select * from invitations where inviter_member_id = '${r.member.id}'`);
-    expect(own).toHaveLength(5);
+    expect(await q(`select * from invitations where inviter_member_id = '${r.member.id}'`)).toHaveLength(5);
+    expect(await q("select id from circle_memberships")).toHaveLength(0);
   });
 
-  it("activates a circle at the minimum size, and a formed circle doesn't dissolve", async () => {
-    const f = await founder();
-    let [c] = await q<{ status: string }>(`select status from circles where id = '${f.circleId}'`);
-    expect(c.status).toBe("forming");
-
-    const r = await confirmJoin(await start(f.tokens[0], "Ana", "ana@example.com"));
-    if (r.status !== "joined") throw new Error(r.status);
-    [c] = await q<{ status: string }>(`select status from circles where id = '${f.circleId}'`);
-    expect(c.status).toBe("active");
-
-    await q(`update circle_memberships set status = 'left' where member_id = '${r.member.id}' and circle_id = '${f.circleId}'`);
-    [c] = await q<{ status: string }>(`select status from circles where id = '${f.circleId}'`);
-    expect(c.status).toBe("active");
-  });
-
-  it("there is no leader role: the inviter gets no special membership", async () => {
+  it("there is no leader role: inviting someone grants no authority", async () => {
     const cols = await q<{ column_name: string }>(
-      "select column_name from information_schema.columns where table_name = 'circle_memberships'",
+      "select column_name from information_schema.columns where table_name = 'members'",
     );
     expect(cols.map((c) => c.column_name)).not.toContain("role");
   });
@@ -199,14 +179,14 @@ describe("joining", () => {
   it("a failure partway through leaves nothing half-done", async () => {
     const f = await founder();
     const confirm = await start(f.tokens[0], "Ana", "ana@example.com");
-    // Make the very last step (starting Ana's own circle) fail.
+    // Make the very last step (issuing Ana's own links) fail.
     await q(`create or replace function lc_fail() returns trigger language plpgsql as $$
       begin raise exception 'simulated failure'; end $$;`);
-    await q(`create trigger lc_fail before insert on circles for each row execute function lc_fail();`);
+    await q(`create trigger lc_fail before insert on invitations for each row execute function lc_fail();`);
     try {
       await expect(confirmJoin(confirm)).rejects.toThrow();
     } finally {
-      await q("drop trigger lc_fail on circles; drop function lc_fail();");
+      await q("drop trigger lc_fail on invitations; drop function lc_fail();");
     }
     expect(await q("select id from members where email_normalized = 'ana@example.com'")).toHaveLength(0);
     const [inv] = await q<{ status: string }>("select status from invitations where slot_number = 1");
@@ -239,32 +219,6 @@ describe("duplicates and races", () => {
     expect(results.map((r) => r.status).sort()).toEqual(["confirmation_needed", "pending"]);
   });
 
-  it("the last seat in a circle can't be taken twice", async () => {
-    // Races are timing-dependent, so run several independent rounds.
-    for (let round = 0; round < 8; round++) {
-      const f = await founder(`F${round}`, `f${round}@example.com`);
-      await q(`update circles set max_members = 2 where id = '${f.circleId}'`);
-      const a = await start(f.tokens[0], "Ana", `ana${round}@example.com`);
-      const b = await start(f.tokens[1], "Ben", `ben${round}@example.com`);
-      const results = await Promise.all([confirmJoin(a), confirmJoin(b)]);
-      expect(results.map((r) => r.status).sort()).toEqual(["full", "joined"]);
-      const [{ n }] = await q<{ n: number }>(
-        `select count(*)::int as n from circle_memberships where circle_id = '${f.circleId}' and status = 'active'`,
-      );
-      expect(n).toBe(2);
-      // The loser's invitation is released, not burned, and now reads as full.
-      const loser = results[0].status === "full" ? f.tokens[0] : f.tokens[1];
-      expect(await inspectInvitation(loser)).toEqual({ state: "full" });
-    }
-  });
-
-  it("a full circle refuses new joins up front", async () => {
-    const f = await founder();
-    await q(`update circles set max_members = 1 where id = '${f.circleId}'`);
-    expect(await inspectInvitation(f.tokens[0])).toEqual({ state: "full" });
-    expect((await startJoin(f.tokens[0], form("Ana", "ana@example.com"))).status).toBe("full");
-  });
-
   it("the same email confirming two different invitations at once gets in only once", async () => {
     const f = await founder();
     const a = await start(f.tokens[0], "Ana", "ana@example.com");
@@ -274,15 +228,41 @@ describe("duplicates and races", () => {
     expect(await q("select id from members where email_normalized = 'ana@example.com'")).toHaveLength(1);
   });
 
-  it("the database refuses a duplicate active membership", async () => {
-    const f = await founder();
-    await expect(
-      q(`insert into circle_memberships (circle_id, member_id) values ('${f.circleId}', '${f.member.id}')`),
-    ).rejects.toThrow();
-  });
 });
 
 describe("operations", () => {
+  it("granting more links continues the slot numbers and leaves existing links working", async () => {
+    const f = await founder();
+    const more = await grantMoreInvitations(f.member.id);
+    expect(more.map((l) => l.slot)).toEqual([6, 7, 8, 9, 10]);
+    for (const l of more) expect((await inspectInvitation(tokenOf(l.url))).state).toBe("valid");
+    for (const t of f.tokens) expect((await inspectInvitation(t)).state).toBe("valid");
+    const three = await grantMoreInvitations(f.member.id, 3);
+    expect(three.map((l) => l.slot)).toEqual([11, 12, 13]);
+  });
+
+  it("two grants at once never hand out the same slot", async () => {
+    const f = await founder();
+    const [a, b] = await Promise.all([grantMoreInvitations(f.member.id), grantMoreInvitations(f.member.id)]);
+    const slots = [...a, ...b].map((l) => l.slot).sort((x, y) => x - y);
+    expect(slots).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  });
+
+  it("refuses silly grant sizes and gives nothing to a deactivated member", async () => {
+    const f = await founder();
+    await expect(grantMoreInvitations(f.member.id, 0)).rejects.toThrow();
+    await expect(grantMoreInvitations(f.member.id, 500)).rejects.toThrow();
+    await q(`update members set status = 'manually_deactivated' where id = '${f.member.id}'`);
+    expect(await grantMoreInvitations(f.member.id)).toEqual([]);
+  });
+
+  it("someone invited with an extra link joins normally", async () => {
+    const f = await founder();
+    const [extra] = await grantMoreInvitations(f.member.id, 1);
+    const r = await confirmJoin(await start(tokenOf(extra.url), "Ana", "ana@example.com"));
+    expect(r.status).toBe("joined");
+  });
+
   it("reissuing links replaces unused ones and kills the old tokens", async () => {
     const f = await founder();
     await start(f.tokens[0], "Ana", "ana@example.com"); // slot 1 pending: left alone

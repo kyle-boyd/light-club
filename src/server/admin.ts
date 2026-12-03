@@ -3,9 +3,9 @@
  */
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { getDb } from "./db/client";
-import { circleMemberships, circles, emailEvents, invitations, joinRequests, members } from "./db/schema";
-import { reissueAvailableInvitations, revokeInvitation } from "./invitations";
-import { sendReissuedLinksEmail, sendReplacementLinkEmail } from "./email/send";
+import { circleMemberships, emailEvents, invitations, joinRequests, members } from "./db/schema";
+import { grantMoreInvitations, reissueAvailableInvitations, revokeInvitation } from "./invitations";
+import { sendExtraLinksEmail, sendReissuedLinksEmail, sendReplacementLinkEmail } from "./email/send";
 import { normalizeEmail } from "./validation";
 
 async function memberByEmail(email: string) {
@@ -21,18 +21,11 @@ export async function findMember(email: string) {
   const [inviter] = m.invitedByMemberId
     ? await db.select().from(members).where(eq(members.id, m.invitedByMemberId))
     : [null];
-  const memberships = await db
-    .select({
-      circleId: circles.id,
-      circleStatus: circles.status,
-      startedByThem: sql<boolean>`${circles.createdByMemberId} = ${m.id}`,
-      membershipStatus: circleMemberships.status,
-      joinedAt: circleMemberships.joinedAt,
-      members: sql<number>`(select count(*)::int from circle_memberships cm where cm.circle_id = ${circles.id} and cm.status = 'active')`,
-    })
-    .from(circleMemberships)
-    .innerJoin(circles, eq(circles.id, circleMemberships.circleId))
-    .where(eq(circleMemberships.memberId, m.id));
+  const invited = await db
+    .select({ name: members.displayName, email: members.email, joined: members.createdAt })
+    .from(members)
+    .where(eq(members.invitedByMemberId, m.id))
+    .orderBy(members.createdAt);
   const invs = await db
     .select({
       id: invitations.id,
@@ -55,7 +48,7 @@ export async function findMember(email: string) {
   return {
     member: { id: m.id, name: m.displayName, email: m.email, status: m.status, joined: m.createdAt },
     invitedBy: inviter ? { name: inviter.displayName, email: inviter.email } : null,
-    memberships,
+    invited,
     invitations: invs,
     recentEmails: emails,
   };
@@ -68,6 +61,16 @@ export async function resendLinks(email: string) {
   const links = await reissueAvailableInvitations(m.id);
   if (!links.length) return { found: true as const, links, emailed: false };
   const sent = await sendReissuedLinksEmail(m.email, m.displayName, links, m.id);
+  return { found: true as const, links, emailed: sent.ok };
+}
+
+/** Give a member more invitation links (default 5) and email them. Their existing links keep working. */
+export async function giveMoreLinks(email: string, n?: number) {
+  const m = await memberByEmail(email);
+  if (!m) return { found: false as const };
+  if (m.status !== "active") return { found: true as const, links: [], emailed: false };
+  const links = await grantMoreInvitations(m.id, n);
+  const sent = await sendExtraLinksEmail(m.email, m.displayName, links, m.id);
   return { found: true as const, links, emailed: sent.ok };
 }
 
@@ -109,7 +112,7 @@ export async function deactivate(email: string) {
 
 /**
  * Honour a deletion request: deactivate, then remove personal details. The row stays (anonymised)
- * so circle sizes and invitation history remain consistent.
+ * so invitation history and "invited by" links remain consistent.
  */
 export async function forget(email: string) {
   const db = getDb();
@@ -148,8 +151,8 @@ export async function overview() {
   const [row] = (await getDb().execute(sql`
     select
       (select count(*)::int from members where status = 'active') as members,
-      (select count(*)::int from circles where status = 'active') as active_circles,
-      (select count(*)::int from circles where status = 'forming') as forming_circles,
+      (select count(*)::int from members where created_at > now() - interval '7 days') as joined_7d,
+      (select count(*)::int from invitations where status = 'available') as unused_links,
       (select count(*)::int from invitations where status = 'pending') as pending_invitations,
       (select count(*)::int from email_events where status = 'failed' and created_at > now() - interval '7 days') as failed_emails_7d
   `)) as unknown as Array<Record<string, number>>;

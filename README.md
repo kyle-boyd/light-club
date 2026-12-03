@@ -21,9 +21,17 @@ pnpm dev                    # http://localhost:3000
 | `pnpm db:migrate` | Apply migrations in `drizzle/` to `DATABASE_URL`. |
 | `pnpm db:generate` | After editing `src/server/db/schema.ts`, write a new migration. |
 | `pnpm test` | Run the business-rule tests against a real Postgres (`TEST_DATABASE_URL`, default `postgres://postgres@localhost:5433/lightclub_test`). The test database is wiped on every run. |
-| `pnpm seed:founder "Name" email` | Create a founding member with their own circle and five links. How the first people get in. Links are printed once. |
+| `pnpm seed:founder "Name" email` | Create a founding member with five links. How the first people get in. Links are printed once. |
 | `pnpm invitations:expire` | Run the daily expiry job by hand (Vercel Cron runs it automatically). |
 | `pnpm admin <command>` | Operator tools; see "Operations" below. |
+
+## Groups ("circles")
+
+Circles are group texts people start themselves with the people they invite. The site can't see
+them, so it doesn't model or limit them: it tracks invitations and who invited whom. The copy
+suggests keeping groups small (six is plenty). Members start with five links; an admin can give
+anyone more from `/admin`. The `circles` and `circle_memberships` tables hold only data from before
+this decision and aren't written to.
 
 ## How joining works
 
@@ -31,8 +39,8 @@ pnpm dev                    # http://localhost:3000
 2. They submit name, email and the commitment. The invitation becomes **pending** and a
    confirmation link is emailed. No member exists yet.
 3. They click the confirmation link. In one transaction: the member is created, joins the
-   inviter's circle, the invitation is **consumed**, and the member gets their own new
-   circle with five fresh invitation links (shown once, then emailed).
+   inviter is recorded, the invitation is **consumed**, and the member gets five fresh
+   invitation links (shown once, then emailed).
 4. A pending invitation not confirmed within `INVITATION_COOLDOWN_DAYS` expires; its slot
    gets a fresh link and the old one stops working.
 
@@ -67,7 +75,8 @@ later (e.g. via Resend) only changes the SMTP variables.
 ## Operations
 
 Day to day, use **`/admin`** (password-protected): headline numbers, find a member (who invited them,
-their circles, each link's status, recent emails), replace someone's unused links and email them,
+who they invited, each link's status, recent emails), give someone 5 more links, replace someone's
+unused links and email them,
 revoke a leaked link (the slot gets a fresh link, emailed to the inviter), deactivate, delete
 someone's details on request, add founders, run the expiry job, and see failed emails.
 
@@ -106,5 +115,5 @@ Any Postgres works. With Supabase, use only the database:
 - **Gmail sending** caps at about 500 emails a day, sends from a @gmail.com address, and may need a
   sign-in approval the first time Vercel connects. Moving to a domain later only changes SMTP settings.
 - **Supabase free projects pause** after inactivity; join pages fail until the project is resumed.
-- **Existing members can't join a second circle** yet (an email can only join once).
+- **An email can join only once.**
 - Links are shown once and emailed; they can't be recovered, only reissued.

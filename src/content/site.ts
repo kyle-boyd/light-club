@@ -53,7 +53,7 @@ export const network = {
   label: "The network",
   headline: { before: "The world's least profitable ", accent: "pyramid scheme." },
   body:
-    "When you join, you get five invitation links. Give them to people you'd actually want to hear from on a Friday morning. Send them by text, email, or a napkin. Up to six people make a circle, and circles overlap, so the whole thing looks nothing like a pyramid.",
+    "When you join, you get five invitation links. Give them to people you'd actually want to hear from on a Friday morning. Send them by text, email, or a napkin. Start a group text with them: that's your circle. Keep it small; six is plenty. They invite their own people, so the circles overlap and spread, and the whole thing looks nothing like a pyramid.",
 };
 
 export const footer = {
@@ -96,12 +96,12 @@ export const join = {
   welcome: {
     label: "Welcome",
     headline: { before: "You're ", accent: "in." },
-    body: "You've joined the circle of the person who invited you. Text them, and they'll add you to the group thread.",
+    body: "Text the person who invited you, so they can add you to their group text.",
     friday:
       "Fridays: share how many of the last seven mornings you did it, one prayer request about you, then pray for the others.",
     linksTitle: "Your five invitation links",
     linksBody:
-      "Each one works once. Give them to people you'd want to hear from on a Friday morning: by text, email, or in person. They'll join your own new circle.",
+      "Each one works once. Give them to people you'd want to hear from on a Friday morning: by text, email, or in person. Then start a group text with the people who join. Keep it small; six is plenty.",
     emailed: "We've emailed these to you too. Keep that email.",
     notEmailed:
       "We couldn't email these to you, so copy them now and keep them somewhere safe. We can't show them again.",
@@ -128,13 +128,9 @@ export const join = {
       title: "Someone is partway through joining with this link.",
       body: "If that's you, check your email for the confirmation link, or fill in the form again with the same email. Otherwise, ask whoever sent it for a different link.",
     },
-    full: {
-      title: "This circle is full.",
-      body: "Circles top out at six people. Ask the person who invited you; they may know another circle with room.",
-    },
     emailTaken: {
       title: "That email is already in Light Club.",
-      body: "Each person joins once. If you meant to join another circle, that isn't possible yet.",
+      body: "Each person joins once. If that's you, you're already in.",
     },
     confirmInvalid: {
       title: "This confirmation link doesn't work.",

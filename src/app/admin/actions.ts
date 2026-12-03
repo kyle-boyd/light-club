@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { deactivate, forget, resendLinks, revoke } from "@/server/admin";
+import { deactivate, forget, giveMoreLinks, resendLinks, revoke } from "@/server/admin";
 import { endSession, passwordMatches, requireAdmin, startSession } from "@/server/admin-auth";
 import { sendWelcomeEmail } from "@/server/email/send";
 import { createFounder, type IssuedLink } from "@/server/invitations";
@@ -53,6 +53,15 @@ export async function resendLinksAction(_prev: AdminResult, form: FormData): Pro
   if (!r.links.length) return fail("They have no unused links to replace.");
   revalidatePath("/admin");
   return { ok: true, message: `Issued ${r.links.length} new link(s). Emailed: ${r.emailed ? "yes" : "NO"}.`, links: r.links };
+}
+
+export async function giveMoreLinksAction(_prev: AdminResult, form: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const r = await giveMoreLinks(str(form, "email"));
+  if (!r.found) return fail("No member with that email.");
+  if (!r.links.length) return fail("They're deactivated, so no links were added.");
+  revalidatePath("/admin");
+  return { ok: true, message: `Added ${r.links.length} links. Emailed: ${r.emailed ? "yes" : "NO"}. Shown once below.`, links: r.links };
 }
 
 export async function revokeAction(_prev: AdminResult, form: FormData): Promise<AdminResult> {
