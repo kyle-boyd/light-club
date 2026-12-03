@@ -938,7 +938,7 @@ button.copy:hover {
   }
 }
 
-/* ---------- Phones: soft fades at the top and bottom edges ---------- */
+/* ---------- Phones: soft fade at the top edge ---------- */
 /* The top one keeps content blurring out at the top while the header is tucked away;
    when the header is showing, it sits underneath it. */
 .edge-fade-top {
@@ -964,23 +964,18 @@ button.copy:hover {
 
 /* Content blurs and fades out as it reaches the bottom of the screen, matching the frosted
    header at the top. Touch screens only; it never blocks taps. */
-.edge-fade {
-  display: none;
-}
+
+/* Phones: lighter grain. On small screens the full-strength texture reads as a grey film. */
 @media (hover: none) and (pointer: coarse) {
-  .edge-fade {
-    display: block;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: calc(44px + env(safe-area-inset-bottom, 0px));
-    z-index: 40;
-    pointer-events: none;
-    background: linear-gradient(to top, color-mix(in srgb, var(--bg) 80%, transparent), transparent);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    -webkit-mask-image: linear-gradient(to top, #000 30%, transparent);
-    mask-image: linear-gradient(to top, #000 30%, transparent);
+  :root {
+    --grain-opacity: 0.12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --grain-opacity: 0.08;
+    }
+  }
+  :root[data-theme="dark"] {
+    --grain-opacity: 0.08;
   }
 }
