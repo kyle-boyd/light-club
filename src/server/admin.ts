@@ -142,3 +142,16 @@ export async function recentEmailFailures(days = 7) {
     .where(and(eq(emailEvents.status, "failed"), gte(emailEvents.createdAt, new Date(Date.now() - days * 86400_000))))
     .orderBy(desc(emailEvents.createdAt));
 }
+
+/** Headline numbers for the admin page. */
+export async function overview() {
+  const [row] = (await getDb().execute(sql`
+    select
+      (select count(*)::int from members where status = 'active') as members,
+      (select count(*)::int from circles where status = 'active') as active_circles,
+      (select count(*)::int from circles where status = 'forming') as forming_circles,
+      (select count(*)::int from invitations where status = 'pending') as pending_invitations,
+      (select count(*)::int from email_events where status = 'failed' and created_at > now() - interval '7 days') as failed_emails_7d
+  `)) as unknown as Array<Record<string, number>>;
+  return row;
+}

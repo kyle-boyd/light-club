@@ -12,6 +12,7 @@ export const LIMITS = {
   viewInvitation: { max: 60, windowSec: 3600 },
   startJoin: { max: 10, windowSec: 3600 },
   confirmJoin: { max: 20, windowSec: 3600 },
+  adminLogin: { max: 10, windowSec: 3600 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

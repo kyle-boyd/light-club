@@ -56,24 +56,24 @@ Never paste them into chat or commit them.
 3. **Links.** `APP_URL=https://<your-project>.vercel.app` and `CONTACT_EMAIL`.
 4. **Daily job.** `CRON_SECRET=<any long random string>`. `vercel.json` schedules
    `/api/cron/expire-invitations` daily; Vercel sends the secret automatically.
-5. **First members.** From a computer with this repo, run
-   `DATABASE_URL=<the Supabase URL> APP_URL=<site URL> pnpm seed:founder "Name" email`.
+5. **Admin.** `ADMIN_PASSWORD=<12+ characters>`. After deploying, open `/admin`, sign in, and use
+   **Add a founding member** for the first people. They get their welcome email with five links.
+6. **Check it.** Create a founder with your own email, open one of the links in a private window,
+   join with a second address, and confirm both emails arrive.
 
 Gmail allows roughly 500 emails a day and sends from a @gmail.com address. Moving to a domain
 later (e.g. via Resend) only changes the SMTP variables.
 
 ## Operations
 
-Run with the production `DATABASE_URL` (and SMTP settings, for commands that email):
+Day to day, use **`/admin`** (password-protected): headline numbers, find a member (who invited them,
+their circles, each link's status, recent emails), replace someone's unused links and email them,
+revoke a leaked link (the slot gets a fresh link, emailed to the inviter), deactivate, delete
+someone's details on request, add founders, run the expiry job, and see failed emails.
 
-| Command | Use it when |
-| --- | --- |
-| `pnpm admin find <email>` | Someone asks what's going on: shows who invited them, their circles, each link's status, and recent emails. |
-| `pnpm admin resend-links <email>` | Someone lost their welcome email. Their unused links are replaced (old ones stop working) and the new ones emailed. |
-| `pnpm admin revoke <invitationId> --replace --email` | A link leaked or is being abused. The slot gets a fresh link, emailed to the inviter. Get the id from `find`. |
-| `pnpm admin deactivate <email>` | Someone asks to leave. Their unused links stop working. |
-| `pnpm admin forget <email>` | Someone asks for their data to be deleted. Deactivates and anonymises them. |
-| `pnpm admin email-failures [days]` | Checking whether emails are going out. |
+The same tools exist on the command line, run with the production `DATABASE_URL` and SMTP settings:
+`pnpm admin find|resend-links|revoke|deactivate|forget|email-failures …` (see `scripts/admin.ts`)
+and `pnpm seed:founder "Name" email`.
 
 Every email attempt is logged in `email_events` (without the message body, which contains links).
 
@@ -87,3 +87,24 @@ Any Postgres works. With Supabase, use only the database:
   owner and isn't affected. Don't add policies or use the Supabase client libraries.
 - Free projects pause after a period of inactivity; a paused project makes the site's join
   pages fail until it's resumed.
+
+## Security and privacy notes
+
+- Invitation and confirmation tokens are 256-bit random values; only SHA-256 hashes are stored.
+- `Referrer-Policy: no-referrer` keeps token URLs from leaking to other sites; join and admin pages
+  are `no-store` and `noindex`.
+- Rate limits per hashed IP: 60 invitation views, 10 join submissions, 20 confirmations and 10 admin
+  sign-ins per hour.
+- Admin sessions are signed, HttpOnly, SameSite=Strict cookies scoped to `/admin`, valid 12 hours.
+  Changing `ADMIN_PASSWORD` signs everyone out. Server actions are also origin-checked by Next.js.
+
+## Known limitations
+
+- **Tokens appear in hosting request logs.** Links are `/join/<token>`, so Vercel's request logs
+  (visible only to the project owner) contain them. Moving tokens into the URL fragment would avoid
+  this at the cost of a client-side lookup; not done for the MVP.
+- **Gmail sending** caps at about 500 emails a day, sends from a @gmail.com address, and may need a
+  sign-in approval the first time Vercel connects. Moving to a domain later only changes SMTP settings.
+- **Supabase free projects pause** after inactivity; join pages fail until the project is resumed.
+- **Existing members can't join a second circle** yet (an email can only join once).
+- Links are shown once and emailed; they can't be recovered, only reissued.

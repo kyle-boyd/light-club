@@ -43,7 +43,8 @@ export async function startJoinAction(token: string, _prev: StartJoinState, form
       case "invalid_input":
         return { status: "fix", errors: r.errors, values };
       case "email_taken":
-        return { status: "problem", problem: "emailTaken" };
+        // Keep the form so a mistyped address can be fixed.
+        return { status: "fix", errors: { email: "That email is already in Light Club. Each person joins once." }, values };
       default:
         return { status: "problem", problem: r.status };
     }

@@ -19,30 +19,42 @@ export default function PrivacyPage() {
 
               <h2>What we collect</h2>
               <ul>
-                <li>The name you give us.</li>
-                <li>Your email address.</li>
+                <li>The first name and email address you give us.</li>
                 <li>When you accepted the commitment.</li>
                 <li>Which invitation you used, and so who invited you and which circle you joined.</li>
+                <li>A record of the emails we send you (type, time, and whether it went through), not their contents.</li>
+                <li>
+                  To stop abuse, a scrambled (one-way hashed) version of your connection&apos;s IP address, kept for about two
+                  days.
+                </li>
               </ul>
 
               <h2>Why</h2>
               <p>
-                To send you a confirmation email and your five invitation links, to keep each link from being used
-                twice, and to keep circles to six people.
+                To send you a confirmation link and your five invitation links, to make sure each link is used once, and to
+                keep circles to six people.
               </p>
 
               <h2>What we don&apos;t do</h2>
               <ul>
                 <li>No tracking of your phone, screen time, or check-ins. Those stay in your group text.</li>
+                <li>No analytics or advertising trackers.</li>
                 <li>No newsletters, reminders, or marketing emails.</li>
                 <li>No public member list. Nobody can look you up here.</li>
                 <li>No selling or sharing your information.</li>
               </ul>
 
+              <h2>Who processes it</h2>
+              <p>
+                The site is hosted on Vercel, the database on Supabase, and emails are sent through Gmail. They store data
+                only to run the service for us.
+              </p>
+
               <h2>Changes and deletion</h2>
               <p>
                 Want your details corrected or deleted? Email{" "}
-                <a href={`mailto:${config.contactEmail}`}>{config.contactEmail}</a> and a human will sort it out.
+                <a href={`mailto:${config.contactEmail}`}>{config.contactEmail}</a> and a human will sort it out. Deleting your details removes your name and email; your
+                invitation links stop working.
               </p>
             </div>
           </div>
