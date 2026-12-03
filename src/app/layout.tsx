@@ -42,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <div className="orb orb-b" />
         </div>
         {children}
+        <div className="edge-fade-top" aria-hidden="true" />
         <div className="edge-fade" aria-hidden="true" />
         <SiteAnalytics />
       </body>
