@@ -193,7 +193,8 @@ footer {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
   /* The fade strip must not block taps on the page beneath it. */
   pointer-events: none;
-  transition: background-color 0.35s ease, -webkit-backdrop-filter 0.35s ease, backdrop-filter 0.35s ease;
+  transition: background-color 0.35s ease, -webkit-backdrop-filter 0.35s ease, backdrop-filter 0.35s ease,
+    transform 0.3s ease;
 }
 .site-header > * {
   pointer-events: auto;
@@ -928,6 +929,13 @@ button.copy:hover {
 }
 .admin code {
   font-family: var(--label);
+}
+
+/* ---------- Phones: header slides away while scrolling down ---------- */
+@media (hover: none) and (pointer: coarse) {
+  .site-header.tucked {
+    transform: translateY(-100%);
+  }
 }
 
 /* ---------- Phones: soft fade at the bottom edge ---------- */

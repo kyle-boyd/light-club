@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /**
  * Small progressive enhancements. The page reads fine without any of them.
- * - Frosted header once the page has scrolled.
+ * - Frosted header once the page has scrolled; on phones it hides while scrolling down.
  * - Background light wanders as you scroll (sets --ax/--ay/--bx/--by, eased).
  * - Sections further down fade in as they arrive.
  * Motion is skipped for visitors who prefer reduced motion.
@@ -16,8 +16,25 @@ export function PageEffects() {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const cleanups: Array<() => void> = [];
 
-    // Header
-    const onHeader = () => header?.classList.toggle("scrolled", scrollY > 8);
+    // Header: frosted once scrolled. On phones, it also slides away while scrolling down
+    // and comes back as soon as you scroll up (or reach the top). Never hides while
+    // something inside it has keyboard focus.
+    const touch = matchMedia("(hover: none) and (pointer: coarse)");
+    let lastY = scrollY;
+    const onHeader = () => {
+      if (!header) return;
+      const y = scrollY;
+      header.classList.toggle("scrolled", y > 8);
+      const dy = y - lastY;
+      if (!touch.matches || y < 80 || header.contains(document.activeElement)) {
+        header.classList.remove("tucked");
+      } else if (dy > 6) {
+        header.classList.add("tucked");
+      } else if (dy < -6) {
+        header.classList.remove("tucked");
+      }
+      if (Math.abs(dy) > 6 || y < 80) lastY = y;
+    };
     addEventListener("scroll", onHeader, { passive: true });
     onHeader();
     cleanups.push(() => removeEventListener("scroll", onHeader));
