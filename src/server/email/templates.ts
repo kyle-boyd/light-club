@@ -22,7 +22,7 @@ const FRIDAY =
 
 /** Minimal, email-client-safe HTML frame. */
 function frame(bodyHtml: string): string {
-  return `<!doctype html><html><body style="margin:0;padding:0;background:#f4f0e8;">
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:0;background:#f4f0e8;">
 <div style="max-width:560px;margin:0 auto;padding:40px 24px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#1b1815;">
 <p style="margin:0 0 28px;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;">Light <span style="color:#8a5a22;">Club</span></p>
 ${bodyHtml}
@@ -104,7 +104,8 @@ export function welcomeEmail(
     ].join("\n"),
     html: frame(
       h(kind === "reissued" ? "Fresh links." : kind === "extra" ? "More links." : "You're in.") +
-        p(`Hi ${escapeHtml(name)}, ${escapeHtml(intro)}`) +
+        p(`Hi ${escapeHtml(name)},`) +
+        p(escapeHtml(intro)) +
         p(`<b>The commitment.</b> ${COMMITMENT}`) +
         p(`<b>Fridays.</b> ${FRIDAY}`) +
         p(
