@@ -1,31 +1,43 @@
 /* ------------------------------------------------------------------
-   Light Club: a DIY flyer built on a strict editorial grid.
-   Black ink on off-white paper, thick rules, heavy grotesk + typewriter.
-   One deep red, used sparingly; nothing else is coloured.
-
-   Contrast: ink/paper ~16:1. --red (text) on paper ~5:1 (AA).
+   Light Club: a quiet editorial page.
+   A narrow index column of small mono labels on the left, a wide reading
+   column on the right. The beauty comes from the italic serif, the spacing,
+   faint film grain and a soft "first light" that drifts as you scroll.
+   Light and dark follow the device; the header toggle overrides and is remembered.
 ------------------------------------------------------------------- */
 :root {
-  --ink: #111111;
-  --paper: #eae2d5; /* matched to the hero collage's paper */
-  --paper-light: #f6f1e7; /* slips of paper laid on top of the page */
-  --red: #b3261e;
-  --rule: 3px solid var(--ink);
-  --rule-thick: 6px solid var(--ink);
+  --bg: #f4f0e8; /* paper */
+  --fg: #1b1815; /* ink */
+  --dim: #6b645a; /* secondary text */
+  --line: #ddd5c8; /* hairlines */
+  --accent: #8a5a22; /* first light: "first word." and little else */
+  --glow: rgba(214, 160, 90, 0.2);
+  --grain-opacity: 0.28;
+  --grain-blend: multiply;
+  --btn-fg: #f4f0e8;
 
-  --font-head: var(--font-sans), "Arial Black", system-ui, sans-serif;
-  --font-body: var(--font-mono), "Courier New", ui-monospace, monospace;
+  --display: var(--font-display), Georgia, serif; /* Newsreader italic */
+  --text: var(--font-text), system-ui, -apple-system, sans-serif; /* Hanken Grotesk */
+  --label: var(--font-label), ui-monospace, Menlo, monospace; /* IBM Plex Mono */
+  --display-weight: 300;
+  --display-track: -0.035em;
 
-  /* Type scale (fluid). Body text never drops below 1rem. */
-  --step--1: 0.9rem;
-  --step-0: 1.0625rem;
-  --step-1: clamp(1.15rem, 1.05rem + 0.4vw, 1.3rem);
-  --step-2: clamp(1.5rem, 1.25rem + 1vw, 2rem);
-  --step-3: clamp(2.2rem, 1.6rem + 2.6vw, 3.6rem);
-  --step-4: clamp(2.9rem, 1.9rem + 4.4vw, 5.4rem);
-
-  --gutter: clamp(16px, 4vw, 56px);
-  --max: 1240px;
+  --text-size: 1.125rem;
+  --step-1: clamp(1.3rem, 1.15rem + 0.6vw, 1.6rem);
+  --step-2: clamp(1.9rem, 1.4rem + 2vw, 2.9rem);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0c0a; --fg: #eee7dc; --dim: #9d958a; --line: #2a2621; --accent: #dcb682;
+    --glow: rgba(226, 172, 102, 0.12); --grain-opacity: 0.16; --grain-blend: screen; --btn-fg: #0d0c0a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0c0a; --fg: #eee7dc; --dim: #9d958a; --line: #2a2621; --accent: #dcb682;
+  --glow: rgba(226, 172, 102, 0.12); --grain-opacity: 0.16; --grain-blend: screen; --btn-fg: #0d0c0a;
+  color-scheme: dark;
 }
 
 *,
@@ -33,150 +45,447 @@
 *::after {
   box-sizing: border-box;
 }
-
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  scroll-padding-top: 96px;
 }
-
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: var(--step-0);
-  line-height: 1.65;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 var(--text-size) / 1.65 var(--text);
+  -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  transition: background-color 0.5s ease, color 0.5s ease;
 }
-
-h1,
-h2,
-h3 {
-  font-family: var(--font-head);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  word-spacing: 0.08em;
-  margin: 0;
+/* Film grain over everything. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
-
-p {
-  margin: 0 0 1em;
-}
-
-/* Inline links: knocked out of a black block, like the old web. */
 a {
   color: inherit;
 }
-.prose a,
-p a {
-  background: var(--ink);
-  color: var(--paper);
-  padding: 0 0.25em;
-  text-underline-offset: 3px;
-}
-.on-ink p a {
-  background: var(--paper);
-  color: var(--ink);
-}
-
 :focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 3px;
+  outline: 1.5px solid var(--fg);
+  outline-offset: 4px;
 }
-
+p {
+  margin: 0 0 1em;
+}
 .skip-link {
   position: absolute;
   left: 12px;
   top: -100px;
   z-index: 200;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--fg);
+  color: var(--bg);
   padding: 10px 14px;
-  font-weight: 700;
 }
 .skip-link:focus {
   top: 12px;
 }
 
-.visually-hidden {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 .wrap {
-  width: 100%;
-  max-width: var(--max);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+@media (min-width: 760px) {
+  .wrap {
+    padding-left: max(48px, env(safe-area-inset-left, 0px));
+    padding-right: max(48px, env(safe-area-inset-right, 0px));
+  }
+}
+.mono {
+  font-family: var(--label);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
-/* Section header row: name on the left, section number on the right. */
-main {
-  counter-reset: section;
+/* ---------- Background light ---------- */
+/* Two very soft glows on a fixed layer; PageEffects sets --scroll (0 at top, 1 at bottom). */
+.light {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
 }
-.label {
-  counter-increment: section;
+.light::before,
+.light::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  will-change: transform;
+}
+.light::before {
+  width: min(1100px, 150vw);
+  top: -35vh;
+  right: -20vw;
+  transform: translate3d(calc(var(--scroll, 0) * -38vw), calc(var(--scroll, 0) * 55vh), 0);
+}
+.light::after {
+  width: min(800px, 120vw);
+  bottom: -45vh;
+  left: -25vw;
+  opacity: 0.7;
+  transform: translate3d(calc(var(--scroll, 0) * 30vw), calc(var(--scroll, 0) * -35vh), 0);
+}
+main,
+footer {
+  position: relative;
+  z-index: 0;
+}
+
+/* ---------- Header ---------- */
+/* Fixed. Clear at the top; once scrolled, a frosted layer that feathers out at the bottom. */
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -28px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--bg) 58%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.site-header.scrolled::before {
+  opacity: 1;
+}
+.site-header .wrap {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin: 0 0 clamp(24px, 4vw, 44px);
-  padding-bottom: 8px;
-  border-bottom: 1px solid currentColor;
-  font-size: 0.95rem;
+  padding-block: 24px;
+  transition: padding 0.35s ease;
+}
+.site-header.scrolled .wrap {
+  padding-block: 14px;
+}
+main {
+  padding-top: 86px;
+}
+.name {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 1.35rem;
+  font-weight: var(--display-weight);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.name i {
+  color: var(--accent);
+}
+.site-header nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.site-header nav a {
+  text-decoration: none;
+  color: var(--dim);
+  transition: color 0.2s;
+}
+.site-header nav a:hover {
+  color: var(--fg);
+}
+.site-header nav a.key {
+  color: var(--fg);
+  border: 1px solid currentColor;
+  padding: 9px 14px;
+}
+.site-header nav a.key:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.toggle {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  border-radius: 50%;
+}
+.toggle:hover {
+  border-color: var(--fg);
+}
+.toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.toggle .moon {
+  display: none;
+}
+:root[data-theme="dark"] .toggle .sun {
+  display: none;
+}
+:root[data-theme="dark"] .toggle .moon {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .toggle .sun {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .toggle .moon {
+    display: block;
+  }
+}
+@media (max-width: 760px) {
+  .site-header nav a:not(.key) {
+    display: none;
+  }
+  .site-header nav {
+    gap: 12px;
+  }
+}
+
+/* ---------- Grid ---------- */
+.row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 900px) {
+  .row {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 48px;
+  }
+}
+.index {
+  color: var(--dim);
+  padding-top: 0.55em;
+}
+.col {
+  min-width: 0;
+  max-width: 780px;
+}
+.col.wide {
+  max-width: none;
+}
+.measure {
+  max-width: 52ch;
+}
+
+/* ---------- Type ---------- */
+h1,
+h2 {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: var(--display-weight);
+  text-wrap: balance;
+  margin: 0;
+}
+h1 {
+  font-size: clamp(3rem, 1.4rem + 7.2vw, 8.4rem);
+  line-height: 0.96;
+  letter-spacing: var(--display-track);
+  margin-bottom: clamp(40px, 6vw, 72px);
+}
+h2 {
+  font-size: var(--step-2);
+  line-height: 1.1;
+  letter-spacing: calc(var(--display-track) * 0.6);
+  margin-bottom: clamp(28px, 4vw, 44px);
+  max-width: 22ch;
+}
+h1 em,
+h2 em {
+  font-style: italic;
+}
+h1 em,
+.statement em {
+  color: var(--accent);
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  padding-block: clamp(56px, 10vw, 140px) clamp(64px, 9vw, 120px);
+}
+.copy p {
+  max-width: 46ch;
+}
+.statement {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: var(--display-weight);
+  font-size: clamp(2.1rem, 6.6vw, 6rem);
+  line-height: 1.04;
+  letter-spacing: var(--display-track);
+  margin: clamp(28px, 4vw, 48px) 0 clamp(24px, 3vw, 36px);
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 30px;
+}
+.b1,
+.b2 {
+  font: 500 0.82rem / 1 var(--label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.label::after {
-  content: counter(section, decimal-leading-zero) " / 04";
-}
-
-/* Plain bordered box. */
-.box {
-  border: var(--rule);
-  padding: clamp(18px, 3vw, 28px);
-}
-
-.btn {
+.b1 {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.6em;
-  min-height: 56px;
-  padding: 0.7em 1.6em;
-  font-family: var(--font-head);
-  font-weight: 900;
-  font-size: 1.1rem;
-  text-transform: uppercase;
+  gap: 14px;
   text-decoration: none;
-  letter-spacing: 0.01em;
-  border: var(--rule);
-  background: var(--ink);
-  color: var(--paper);
-  cursor: pointer;
+  background: var(--fg);
+  color: var(--btn-fg);
+  padding: 17px 24px;
+  transition: opacity 0.2s;
 }
-.btn:hover {
-  background: var(--red);
-  border-color: var(--red);
-  color: var(--paper-light);
+.b1:hover {
+  opacity: 0.86;
 }
-.btn:focus-visible {
-  outline-color: var(--ink);
+.b1 span {
+  transition: transform 0.25s ease;
 }
-.btn--ghost {
-  background: var(--paper);
-  color: var(--ink);
+.b1:hover span {
+  transform: translateX(3px);
 }
-.btn--ghost:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+.b2 {
+  text-underline-offset: 7px;
+  text-decoration-thickness: 1px;
+}
+/* Rounded, continuous (Apple-style) corners where supported; plain rounding elsewhere. */
+.b1,
+.site-header nav a.key {
+  border-radius: 12px;
+}
+@supports (corner-shape: squircle) {
+  .b1,
+  .site-header nav a.key {
+    border-radius: 22px;
+    corner-shape: squircle;
+  }
+}
+.invite {
+  margin: 22px 0 0;
+  color: var(--dim);
+  max-width: 52ch;
 }
 
+/* ---------- Sections ---------- */
+section.s {
+  padding-block: clamp(56px, 8vw, 112px);
+}
+.steps {
+  max-width: 640px;
+  list-style: none;
+  counter-reset: s;
+  padding: 0;
+  margin: 0 0 32px;
+  border-top: 1px solid var(--line);
+}
+.steps li {
+  counter-increment: s;
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.steps li::before {
+  content: counter(s, upper-roman) ".";
+  font: 400 0.8rem / 2.2 var(--label);
+  color: var(--dim);
+}
+.steps b {
+  font-weight: 500;
+}
+
+/* ---------- Simple pages (privacy) ---------- */
+.page-title {
+  font-size: var(--step-2);
+  margin-bottom: 16px;
+}
+.prose h2 {
+  font-size: var(--step-1);
+  margin: 40px 0 12px;
+}
+.prose ul {
+  padding-left: 1.2em;
+}
+.prose li {
+  margin-bottom: 6px;
+}
+.lede {
+  color: var(--dim);
+}
+
+/* ---------- Footer ---------- */
+footer {
+  border-top: 1px solid var(--line);
+}
+footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 32px;
+  color: var(--dim);
+}
+footer a:hover {
+  color: var(--fg);
+}
+
+/* ---------- Motion: slow and calm ---------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+h1 .l {
+  display: inline-block;
+  animation: rise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+h1 .l:nth-of-type(2) {
+  animation-delay: 0.18s;
+}
+.hero .copy {
+  animation: rise 1.4s 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.reveal {
+  transition: opacity 1.1s ease, transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.pending {
+  opacity: 0;
+  transform: translateY(16px);
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -184,7 +493,7 @@ main {
   *,
   *::before,
   *::after {
-    transition: none !important;
     animation: none !important;
+    transition: none !important;
   }
 }

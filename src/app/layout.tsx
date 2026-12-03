@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Courier_Prime } from "next/font/google";
+import { Hanken_Grotesk, IBM_Plex_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { brand } from "@/content/site";
 
-// Two typefaces: Archivo (normal width for headlines, condensed for section
-// heads, via its width axis) and Courier Prime for reading.
-const sans = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-sans" });
-const mono = Courier_Prime({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-mono" });
+// Newsreader italic for headings; Hanken Grotesk for reading; Plex Mono for labels and buttons.
+const display = Newsreader({ subsets: ["latin"], style: "italic", axes: ["opsz"], variable: "--font-display" });
+const text = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-text" });
+const label = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-label" });
 
 export const metadata: Metadata = {
   title: brand.name,
@@ -14,16 +14,26 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#eae2d5",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f0e8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0c0a" },
+  ],
 };
+
+// Applies a saved light/dark choice before first paint, so the page never flashes the wrong theme.
+const themeScript = `try{var t=localStorage.getItem("lc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${text.variable} ${label.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <a className="skip-link" href="#main">
           Skip to content
         </a>
+        <div className="light" aria-hidden="true" />
         {children}
       </body>
     </html>

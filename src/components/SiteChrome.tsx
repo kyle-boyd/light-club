@@ -1,52 +1,43 @@
 import Link from "next/link";
-import { brand, footer, nav } from "@/content/site";
+import { brand, footer, nav, navKey } from "@/content/site";
 import { config } from "@/lib/config";
-import styles from "./SiteChrome.module.css";
+import { PageEffects, ThemeToggle } from "./PageEffects";
 
 export function SiteHeader() {
+  const [first, ...rest] = brand.name.split(" ");
   return (
-    <header className={styles.header}>
-      <div className={styles.bar}>
-        <Link href="/" className={styles.wordmark} aria-label={`${brand.name} home`}>
-          <span className={styles.wordmarkBox} aria-hidden="true">
-            {brand.name.split(" ").map((w, i) => (
-              <span key={w} className={i === 0 ? styles.wmInvert : styles.wmPlain}>
-                {w}
-              </span>
-            ))}
-          </span>
+    <header className="site-header">
+      <div className="wrap">
+        <Link className="name" href="/">
+          {first} <i>{rest.join(" ")}</i>
         </Link>
-        <nav aria-label="Main" className={styles.nav}>
-          <ul>
-            {nav.map((n, i) => (
-              <li key={n.href}>
-                <a href={n.href} className={i === nav.length - 1 ? styles.navInvert : undefined}>
-                  {n.label}
-                </a>
-              </li>
-            ))}
-          </ul>
+        <nav aria-label="Main" className="mono">
+          {nav.map((n) => (
+            <a key={n.href} href={n.href}>
+              {n.label}
+            </a>
+          ))}
+          <a className="key" href={navKey.href}>
+            {navKey.label}
+          </a>
+          <ThemeToggle />
         </nav>
       </div>
+      <PageEffects />
     </header>
   );
 }
 
 export function SiteFooter() {
   return (
-    <footer className={styles.footer}>
-      <div className={`wrap ${styles.footerInner}`}>
-        <p className={styles.footerBrand}>
-          {brand.name}. <span>{brand.footerJoke}</span>
-        </p>
-        <ul className={styles.footerLinks}>
-          <li>
-            <Link href="/privacy">{footer.privacy}</Link>
-          </li>
-          <li>
-            <a href={`mailto:${config.contactEmail}`}>{footer.contact}</a>
-          </li>
-        </ul>
+    <footer>
+      <div className="wrap mono">
+        <span>
+          {brand.name} · {brand.footerJoke}
+        </span>
+        <span>
+          <Link href="/privacy">{footer.privacy}</Link> · <a href={`mailto:${config.contactEmail}`}>{footer.contact}</a>
+        </span>
       </div>
     </footer>
   );

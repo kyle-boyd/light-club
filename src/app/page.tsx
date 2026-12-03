@@ -1,136 +1,82 @@
-import { cta, friday, hero, network, problem } from "@/content/site";
+import { friday, hero, network } from "@/content/site";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
-import { OverlappingCrews, CrossedPyramid } from "@/components/Diagrams";
-import styles from "./page.module.css";
 
 export default function Home() {
   return (
     <>
       <SiteHeader />
-
       <main id="main">
-        <section className={styles.hero} aria-labelledby="hero-h">
+        <section className="hero" id="what" aria-labelledby="hero-h">
           <div className="wrap">
-            <h1 id="hero-h" className={styles.heroHeadline}>
-              {hero.headline.map((line, i) => (
-                <span key={line} className={styles.heroLine}>
-                  {i === hero.headline.length - 1 ? <span className={styles.accent}>{line}</span> : line}{" "}
-                </span>
-              ))}
+            <h1 id="hero-h">
+              <span className="l">
+                {hero.headline.before}
+                <em>{hero.headline.accent}</em>
+              </span>
+              <br />
+              <span className="l">{hero.headline.second}</span>
             </h1>
-            <div id="the-deal" className={styles.whatWeDo}>
-              <div className={styles.prose}>
-                {hero.whatWeDo.paragraphs.map((para) => (
-                  <p key={para}>{para}</p>
+            <div className="row">
+              <p className="index mono">
+                {hero.index[0]}
+                <br />
+                {hero.index[1]}
+              </p>
+              <div className="col copy">
+                {hero.paragraphs.map((p) => (
+                  <p key={p}>{p}</p>
                 ))}
               </div>
-              <p className={styles.closer}>{hero.whatWeDo.closer}</p>
             </div>
-            <p className={styles.heroScheme}>{hero.stamp}</p>
-            <div className={styles.heroCtas}>
-              <a className="btn" href="#invited">
-                {hero.primaryCta} <span aria-hidden="true">→</span>
-              </a>
-              <a className="btn btn--ghost" href="#fridays">
-                {hero.secondaryCta}
-              </a>
+            <div className="row">
+              <span aria-hidden="true" />
+              <div className="col" id="join">
+                <p className="statement">{hero.statement}</p>
+                <div className="acts">
+                  <a className="b1" href="#join">
+                    {hero.primaryCta} <span aria-hidden="true">→</span>
+                  </a>
+                  <a className="b2" href="#fridays">
+                    {hero.secondaryCta}
+                  </a>
+                </div>
+                <p className="invite">{hero.invite}</p>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className={styles.section} aria-labelledby="problem-h">
-          <div className="wrap">
-            <p className="label">{problem.label}</p>
-            <h2 id="problem-h" className={`${styles.h2} ${styles.h2Long}`}>
-              {problem.headline}
-            </h2>
-            <div className={styles.prose}>
-              {problem.paragraphs.map((para) => (
-                <p key={para}>{para}</p>
-              ))}
-            </div>
-            <p className={styles.closer}>{problem.closer}</p>
-          </div>
-        </section>
-
-        <section id="fridays" className={styles.section} aria-labelledby="friday-h">
-          <div className={`wrap ${styles.twoCol}`}>
-            <div>
-              <p className="label">{friday.label}</p>
-              <h2 id="friday-h" className={styles.h2}>
-                {friday.headline}
-              </h2>
-              <ol className={styles.steps}>
+        <section className="s" id="fridays" aria-labelledby="friday-h">
+          <div className="wrap row">
+            <p className="index mono">{friday.label}</p>
+            <div className="col wide reveal">
+              <h2 id="friday-h">{friday.headline}</h2>
+              <ol className="steps">
                 {friday.steps.map((s) => (
                   <li key={s.title}>
-                    <strong>{s.title}</strong> {s.text}
+                    <div>
+                      <b>{s.title}</b> {s.text}
+                    </div>
                   </li>
                 ))}
               </ol>
-              <p className={styles.invertLine}>{friday.noGrades}</p>
-            </div>
-
-            <figure className={styles.textCard}>
-              <div className={`box ${styles.slip}`}>
-                <p className={styles.textTitle}>{friday.messageTitle}</p>
-                {friday.message.map((para) => (
-                  <p key={para} className={styles.textPara}>
-                    {para}
-                  </p>
-                ))}
-              </div>
-              <figcaption className={styles.caption}>{friday.messageCaption}</figcaption>
-            </figure>
-          </div>
-        </section>
-
-        <section id="network" className={styles.section} aria-labelledby="network-h">
-          <div className="wrap">
-            <p className="label">{network.label}</p>
-            <h2 id="network-h" className={styles.h2}>
-              {network.headline}
-            </h2>
-            <div className={styles.twoCol}>
-              <div>
-                <p className={styles.lede}>{network.body}</p>
-                <ul className={styles.rules}>
-                  {network.rules.map((r) => (
-                    <li key={r}>{r}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className={styles.diagrams}>
-                <figure className={styles.diagramSmall}>
-                  <CrossedPyramid />
-                  <figcaption className={styles.caption}>{network.diagram.sounds}</figcaption>
-                </figure>
-                <figure>
-                  <OverlappingCrews />
-                  <figcaption className={styles.caption}>{network.diagram.is}</figcaption>
-                </figure>
-              </div>
             </div>
           </div>
         </section>
 
-        <section id="invited" className={styles.section} aria-labelledby="cta-h">
-          <div className={`wrap ${styles.twoCol}`}>
-            <div>
-              <p className="label">{cta.label}</p>
-              <h2 id="cta-h" className={styles.ctaHeadline}>
-                {cta.headline.split(" ").slice(0, -1).join(" ")}{" "}
-                {cta.headline.split(" ").slice(-1)}
+        <section className="s" id="network" aria-labelledby="network-h">
+          <div className="wrap row">
+            <p className="index mono">{network.label}</p>
+            <div className="col wide reveal">
+              <h2 id="network-h">
+                {network.headline.before}
+                <em>{network.headline.accent}</em>
               </h2>
-              <p className={styles.lede}>{cta.body}</p>
-            </div>
-            <div className={`box ${styles.noLink}`}>
-              <h3 className={styles.noLinkTitle}>{cta.noLinkTitle}</h3>
-              <p>{cta.noLinkBody}</p>
+              <p className="measure">{network.body}</p>
             </div>
           </div>
         </section>
       </main>
-
       <SiteFooter />
     </>
   );
