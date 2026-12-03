@@ -46,8 +46,6 @@
   box-sizing: border-box;
 }
 html {
-  /* iOS Safari 26 tints the status-bar area from the html/body background. */
-  background: var(--bg);
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
   scroll-padding-top: 96px;
@@ -204,14 +202,6 @@ footer {
   background-color: color-mix(in srgb, var(--bg) 78%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
   backdrop-filter: blur(18px) saturate(1.2);
-}
-/* Phones: iOS Safari 26 tints the status-bar strip from a fixed header's background, and
-   only a solid colour works reliably. So on touch screens the scrolled header is opaque;
-   its masked bottom edge still fades softly into the page. Desktop keeps the frost. */
-@media (hover: none) and (pointer: coarse) {
-  .site-header.scrolled {
-    background-color: var(--bg);
-  }
 }
 .site-header .wrap {
   display: flex;
