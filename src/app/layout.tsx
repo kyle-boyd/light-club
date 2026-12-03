@@ -14,6 +14,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // Let the page run under the iPhone status bar / Dynamic Island, so the frosted header
+  // (which pads itself by env(safe-area-inset-top)) covers that strip too.
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f4f0e8" },
     { media: "(prefers-color-scheme: dark)", color: "#0d0c0a" },

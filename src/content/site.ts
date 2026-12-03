@@ -36,7 +36,10 @@ export const friday = {
   label: "The Friday check-in",
   headline: "Friday morning, you text your circle.",
   steps: [
-    { title: "Your score.", text: "How many of the last seven days you did it. Honestly. 0 to 7." },
+    {
+      title: "Your score.",
+      text: "How many of the last seven days you read and prayed before opening your phone. Honestly. 0 to 7.",
+    },
     {
       // Original wording, kept as written on purpose.
       title: "Share 1 prayer request about yourself",
