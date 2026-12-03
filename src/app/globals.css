@@ -942,10 +942,14 @@ button.copy:hover {
 /* Content blurs and fades out as it reaches the bottom of the screen, matching the frosted
    header at the top. Touch screens only; it never blocks taps. */
 
-/* Phones: no grain. Safari paints the status-bar and toolbar areas a flat colour, so
-   texture would stop short of the screen edges; a clean page looks better there. */
+/* Phones: no grain texture (it can't reach the status-bar/toolbar areas, and reads as a film). */
 @media (hover: none) and (pointer: coarse) {
+  /* Keep the full-screen fixed layer, just without the texture. iOS Safari 26 decides how to
+     draw the status-bar strip from fixed elements touching the top of the screen; with this
+     layer present it lets the page show through (softly faded) instead of painting a flat
+     strip coloured at page load. */
   body::after {
-    display: none;
+    background-image: none;
+    opacity: 0;
   }
 }
