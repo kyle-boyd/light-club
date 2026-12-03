@@ -78,7 +78,7 @@ export function welcomeEmail(
       ? "Here are fresh invitation links. They replace any unused links we sent you before; those no longer work."
       : kind === "extra"
         ? `Here are ${links.length} more invitation links. Your earlier links still work.`
-        : "You're in. Welcome to Light Club.";
+        : "Welcome to Light Club. Here's everything you need.";
   return {
     subject:
       kind === "reissued"
