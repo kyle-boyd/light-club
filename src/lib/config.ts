@@ -20,13 +20,20 @@ export const config = {
   get contactEmail() {
     return process.env.CONTACT_EMAIL ?? "hello@example.com";
   },
+  /** How long a started-but-unconfirmed join holds an invitation before it is released. */
   get invitationCooldownDays() {
     return intFromEnv("INVITATION_COOLDOWN_DAYS", 14);
   },
-  get crewMinMembers() {
-    return intFromEnv("CREW_MIN_MEMBERS", 2);
+  /** A circle becomes "active" once it has this many members. Governs formation only. */
+  get circleMinMembers() {
+    return intFromEnv("CIRCLE_MIN_MEMBERS", 2);
   },
-  get crewMaxMembers() {
-    return intFromEnv("CREW_MAX_MEMBERS", 6);
+  /** Hard cap on members per circle, enforced when joining. */
+  get circleMaxMembers() {
+    return intFromEnv("CIRCLE_MAX_MEMBERS", 6);
+  },
+  /** Invitations issued to each new member. */
+  get invitationsPerMember() {
+    return 5;
   },
 };

@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Light Club
 
-## Getting Started
+A small invitation-only site: explain the commitment, accept an invitation, issue five
+invitation links. The community itself lives in group texts, not here.
 
-First, run the development server:
+Next.js (App Router) · Postgres · Drizzle ORM · Vitest.
+
+## Local setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env        # then set DATABASE_URL
+pnpm db:migrate             # create tables
+pnpm dev                    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Commands
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | What it does |
+| --- | --- |
+| `pnpm db:migrate` | Apply migrations in `drizzle/` to `DATABASE_URL`. |
+| `pnpm db:generate` | After editing `src/server/db/schema.ts`, write a new migration. |
+| `pnpm test` | Run the business-rule tests against a real Postgres (`TEST_DATABASE_URL`, default `postgres://postgres@localhost:5433/lightclub_test`). The test database is wiped on every run. |
+| `pnpm seed:founder "Name" email` | Create a founding member with their own circle and five links. How the first people get in. Links are printed once. |
+| `pnpm invitations:expire` | Release invitations pending longer than the cooldown and print their replacement links. Run daily (Phase 4 adds a scheduled job and emails the links). |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How joining works
 
-## Learn More
+1. Someone opens `/join/<token>`. Nothing is reserved yet.
+2. They submit name, email and the commitment. The invitation becomes **pending** and a
+   confirmation link is emailed. No member exists yet.
+3. They click the confirmation link. In one transaction: the member is created, joins the
+   inviter's circle, the invitation is **consumed**, and the member gets their own new
+   circle with five fresh invitation links (shown once, then emailed).
+4. A pending invitation not confirmed within `INVITATION_COOLDOWN_DAYS` expires; its slot
+   gets a fresh link and the old one stops working.
 
-To learn more about Next.js, take a look at the following resources:
+Rules live in `src/server/invitations.ts`; the schema and its database-level constraints in
+`src/server/db/schema.ts`. Tokens are 256-bit random values; only SHA-256 hashes are stored,
+so links can't be recovered later, only reissued.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Database hosting (Supabase)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Any Postgres works. With Supabase, use only the database:
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Use the **Transaction pooler** connection string (port 6543) as `DATABASE_URL` on Vercel.
+- Migration `0001_lock_public_api` turns on row-level security with no policies on every
+  table, so Supabase's public REST API can't read anything. The app connects as the table
+  owner and isn't affected. Don't add policies or use the Supabase client libraries.
+- Free projects pause after a period of inactivity; a paused project makes the site's join
+  pages fail until it's resumed.

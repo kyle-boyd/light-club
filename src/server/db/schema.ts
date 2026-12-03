@@ -1,0 +1,166 @@
+/**
+ * Database schema. Terminology: a "circle" is what the original spec calls a "crew":
+ * a small accountability group (up to CIRCLE_MAX_MEMBERS) whose conversation happens
+ * in a group text, not on this site.
+ *
+ * Integrity rules enforced here (not only in code):
+ * - One member per normalized email.
+ * - An invitation token hash is unique.
+ * - At most one *live* (available or pending) invitation per inviter/circle/slot.
+ * - At most one *active* membership per member/circle.
+ * - At most one *open* join request per invitation.
+ */
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
+
+const ts = (name: string) => timestamp(name, { withTimezone: true });
+const created = () => ts("created_at").notNull().defaultNow();
+const updated = () => ts("updated_at").notNull().defaultNow();
+
+export const memberStatus = pgEnum("member_status", ["active", "manually_deactivated"]);
+export const circleStatus = pgEnum("circle_status", ["forming", "active", "archived"]);
+export const membershipStatus = pgEnum("membership_status", ["active", "left", "removed"]);
+export const invitationStatus = pgEnum("invitation_status", [
+  "available", // can be used
+  "pending", // someone has started joining with it; waiting for email confirmation
+  "consumed", // used to create a member; permanent
+  "expired", // pending for longer than the cooldown; replaced by a fresh invitation
+  "revoked", // turned off by an administrator
+]);
+export const joinRequestStatus = pgEnum("join_request_status", [
+  "open", // waiting for the person to click the confirmation link
+  "confirmed",
+  "superseded", // the same person asked again; a newer request replaced this one
+  "expired",
+]);
+
+export const members = pgTable(
+  "members",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    displayName: text("display_name").notNull(),
+    email: text("email").notNull(),
+    emailNormalized: text("email_normalized").notNull(),
+    invitedByMemberId: uuid("invited_by_member_id").references((): AnyPgColumn => members.id),
+    acceptedInvitationId: uuid("accepted_invitation_id").references((): AnyPgColumn => invitations.id),
+    commitmentAcceptedAt: ts("commitment_accepted_at").notNull(),
+    status: memberStatus("status").notNull().default("active"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [uniqueIndex("members_email_normalized_key").on(t.emailNormalized)],
+);
+
+export const circles = pgTable("circles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name"),
+  // Technical provenance only. Not a leader role.
+  createdByMemberId: uuid("created_by_member_id").references((): AnyPgColumn => members.id),
+  status: circleStatus("status").notNull().default("forming"),
+  maxMembers: integer("max_members").notNull(),
+  activatedAt: ts("activated_at"),
+  createdAt: created(),
+});
+
+export const circleMemberships = pgTable(
+  "circle_memberships",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    circleId: uuid("circle_id")
+      .notNull()
+      .references(() => circles.id),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id),
+    joinedAt: ts("joined_at").notNull().defaultNow(),
+    status: membershipStatus("status").notNull().default("active"),
+    sourceInvitationId: uuid("source_invitation_id").references((): AnyPgColumn => invitations.id),
+  },
+  (t) => [
+    uniqueIndex("circle_memberships_active_key")
+      .on(t.circleId, t.memberId)
+      .where(sql`${t.status} = 'active'`),
+    index("circle_memberships_member_idx").on(t.memberId),
+  ],
+);
+
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // SHA-256 of the raw token. The raw token is never stored.
+    tokenHash: text("token_hash").notNull(),
+    inviterMemberId: uuid("inviter_member_id")
+      .notNull()
+      .references((): AnyPgColumn => members.id),
+    circleId: uuid("circle_id")
+      .notNull()
+      .references(() => circles.id),
+    slotNumber: integer("slot_number").notNull(),
+    status: invitationStatus("status").notNull().default("available"),
+    pendingSince: ts("pending_since"),
+    expiresAt: ts("expires_at"),
+    consumedAt: ts("consumed_at"),
+    acceptedByMemberId: uuid("accepted_by_member_id").references((): AnyPgColumn => members.id),
+    // Audit trail: the expired or revoked invitation this one replaced.
+    replacesInvitationId: uuid("replaces_invitation_id").references((): AnyPgColumn => invitations.id),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    uniqueIndex("invitations_token_hash_key").on(t.tokenHash),
+    uniqueIndex("invitations_live_slot_key")
+      .on(t.inviterMemberId, t.circleId, t.slotNumber)
+      .where(sql`${t.status} in ('available', 'pending')`),
+    index("invitations_inviter_idx").on(t.inviterMemberId),
+    index("invitations_pending_expiry_idx")
+      .on(t.expiresAt)
+      .where(sql`${t.status} = 'pending'`),
+    check("invitations_slot_range", sql`${t.slotNumber} between 1 and 5`),
+  ],
+);
+
+/**
+ * Step one of joining: the form was submitted, a confirmation email was sent.
+ * The member is only created when the confirmation link is used.
+ */
+export const joinRequests = pgTable(
+  "join_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    invitationId: uuid("invitation_id")
+      .notNull()
+      .references(() => invitations.id),
+    displayName: text("display_name").notNull(),
+    email: text("email").notNull(),
+    emailNormalized: text("email_normalized").notNull(),
+    confirmTokenHash: text("confirm_token_hash").notNull(),
+    commitmentAcceptedAt: ts("commitment_accepted_at").notNull(),
+    status: joinRequestStatus("status").notNull().default("open"),
+    confirmedAt: ts("confirmed_at"),
+    memberId: uuid("member_id").references(() => members.id),
+    createdAt: created(),
+  },
+  (t) => [
+    uniqueIndex("join_requests_confirm_token_hash_key").on(t.confirmTokenHash),
+    uniqueIndex("join_requests_open_per_invitation_key")
+      .on(t.invitationId)
+      .where(sql`${t.status} = 'open'`),
+  ],
+);
+
+export type Member = typeof members.$inferSelect;
+export type Circle = typeof circles.$inferSelect;
+export type Invitation = typeof invitations.$inferSelect;
+export type JoinRequest = typeof joinRequests.$inferSelect;

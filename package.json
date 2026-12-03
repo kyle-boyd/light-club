@@ -6,20 +6,31 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "test": "vitest run",
+    "seed:founder": "tsx scripts/seed-founder.ts",
+    "invitations:expire": "tsx scripts/expire-invitations.ts"
   },
   "dependencies": {
+    "drizzle-orm": "~0.44.7",
+    "next": "15.5.29",
+    "postgres": "~3.4.10",
     "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "next": "15.5.29"
+    "react-dom": "19.1.0"
   },
   "devDependencies": {
-    "typescript": "^5",
+    "@eslint/eslintrc": "^3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^16.6.1",
+    "drizzle-kit": "~0.31.11",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
-    "@eslint/eslintrc": "^3"
+    "tsx": "~4.20.6",
+    "typescript": "^5",
+    "vitest": "~3.2.7"
   }
 }
