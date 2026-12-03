@@ -164,3 +164,17 @@ export type Member = typeof members.$inferSelect;
 export type Circle = typeof circles.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
 export type JoinRequest = typeof joinRequests.$inferSelect;
+
+/**
+ * Fixed-window request counters, keyed by a hash of (action, client IP).
+ * Lives in Postgres so limits hold across serverless instances.
+ */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").notNull(),
+    windowStart: ts("window_start").notNull(),
+    hits: integer("hits").notNull().default(0),
+  },
+  (t) => [uniqueIndex("rate_limits_key_window_key").on(t.key, t.windowStart)],
+);

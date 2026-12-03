@@ -326,6 +326,25 @@ export async function confirmJoin(rawConfirmToken: string): Promise<ConfirmJoinR
   }
 }
 
+/** Read-only look at a confirmation link, so the page can explain problems before the tap. */
+export async function inspectConfirmation(
+  rawConfirmToken: string,
+): Promise<{ state: "ready"; displayName: string } | { state: "already_confirmed" | "expired" | "invalid" }> {
+  if (!looksLikeToken(rawConfirmToken)) return { state: "invalid" };
+  const db = getDb();
+  const [row] = await db
+    .select({ req: joinRequests, inv: invitations })
+    .from(joinRequests)
+    .innerJoin(invitations, eq(invitations.id, joinRequests.invitationId))
+    .where(eq(joinRequests.confirmTokenHash, hashToken(rawConfirmToken)));
+  if (!row) return { state: "invalid" };
+  if (row.req.status === "confirmed") return { state: "already_confirmed" };
+  if (row.req.status !== "open" || row.inv.status !== "pending" || isStalePending(row.inv, now())) {
+    return { state: "expired" };
+  }
+  return { state: "ready", displayName: row.req.displayName };
+}
+
 // -----------------------------------------------------------------------------
 // Cooldown sweep (run on a schedule)
 // -----------------------------------------------------------------------------

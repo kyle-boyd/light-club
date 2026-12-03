@@ -57,3 +57,106 @@ export const footer = {
   privacy: "Privacy",
   contact: "Contact",
 };
+
+/** Join, confirmation and error pages. */
+export const join = {
+  label: "Your invitation",
+  invitedBy: (name: string) => `${name} invited you to Light Club.`,
+  headline: { before: "Give God the ", accent: "first word." },
+  intro: "Here's what you're saying yes to.",
+  commitment: [
+    "Every morning, before looking at or using your phone, read a physical Bible and pray.",
+    "Every Friday morning, text your circle: how many days you did it (0 to 7), and one thing you'd like prayer for. Then pray for them.",
+  ],
+  form: {
+    name: "Your first name",
+    nameHint: "What your circle will call you.",
+    email: "Email",
+    emailHint: "We'll send a confirmation link here, then your five invitation links. Nothing else.",
+    commitment:
+      "I'm in. I'll read a physical Bible and pray before looking at or using my phone each day, and I'll check in with my circle on Fridays.",
+    submit: "Send my confirmation link",
+    submitting: "Sending…",
+  },
+  checkEmail: {
+    headline: { before: "Check your ", accent: "email." },
+    body: (email: string) => `We sent a confirmation link to ${email}. Open it and tap the button to finish joining.`,
+    resent: "We sent a fresh link. The earlier one won't work any more.",
+    help: "Nothing there? Check spam, or fill in the form again with the same email and we'll send another.",
+  },
+  confirm: {
+    headline: { before: "One more ", accent: "tap." },
+    body: "Confirm and we'll set you up with your circle and your five invitation links.",
+    button: "Confirm and join",
+    working: "Joining…",
+  },
+  welcome: {
+    label: "Welcome",
+    headline: { before: "You're ", accent: "in." },
+    body: "You've joined the circle of the person who invited you. Text them, and they'll add you to the group thread.",
+    friday:
+      "Fridays: share how many of the last seven mornings you did it, one prayer request about you, then pray for the others.",
+    linksTitle: "Your five invitation links",
+    linksBody:
+      "Each one works once. Give them to people you'd want to hear from on a Friday morning: by text, email, or in person. They'll join your own new circle.",
+    emailed: "We've emailed these to you too. Keep that email.",
+    notEmailed:
+      "We couldn't email these to you, so copy them now and keep them somewhere safe. We can't show them again.",
+    copy: "Copy",
+    copied: "Copied",
+    copyAll: "Copy all five",
+    copiedAll: "All five copied",
+    nudge: "Go on. Bring your people.",
+  },
+  states: {
+    invalid: {
+      title: "This link doesn't work.",
+      body: "It may have been mistyped or cut off, or it was turned off. Ask the person who sent it for a fresh one.",
+    },
+    used: {
+      title: "This invitation has already been used.",
+      body: "Each link works once. If it was meant for you, ask whoever sent it for another.",
+    },
+    expired: {
+      title: "This invitation has expired.",
+      body: "Someone started joining with it but didn't finish, so it was released. Ask the person who invited you for a fresh link.",
+    },
+    pending: {
+      title: "Someone is partway through joining with this link.",
+      body: "If that's you, check your email for the confirmation link, or fill in the form again with the same email. Otherwise, ask whoever sent it for a different link.",
+    },
+    full: {
+      title: "This circle is full.",
+      body: "Circles top out at six people. Ask the person who invited you; they may know another circle with room.",
+    },
+    emailTaken: {
+      title: "That email is already in Light Club.",
+      body: "Each person joins once. If you meant to join another circle, that isn't possible yet.",
+    },
+    confirmInvalid: {
+      title: "This confirmation link doesn't work.",
+      body: "It may be incomplete, or a newer one replaced it. Use the most recent email we sent, or start again from your invitation link.",
+    },
+    confirmExpired: {
+      title: "This confirmation link has expired.",
+      body: "Start again from your invitation link. If that's expired too, ask the person who invited you for a fresh one.",
+    },
+    alreadyConfirmed: {
+      title: "You've already joined.",
+      body: "Your five invitation links were shown when you confirmed and emailed to you. Check your inbox for the welcome email.",
+    },
+    rateLimited: {
+      title: "Slow down a moment.",
+      body: "Too many attempts from this connection. Try again in an hour.",
+    },
+    emailFailed: {
+      title: "We couldn't send your confirmation email.",
+      body: "Your spot is held. Try again in a few minutes with the same email.",
+    },
+    error: {
+      title: "Something went wrong on our side.",
+      body: "Nothing was lost. Try again in a minute.",
+    },
+    contact: "Stuck? Email",
+  },
+};
