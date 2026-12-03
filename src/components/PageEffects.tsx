@@ -5,7 +5,7 @@ import { useEffect } from "react";
 /**
  * Small progressive enhancements. The page reads fine without any of them.
  * - Frosted header once the page has scrolled.
- * - Background light drifts with scroll (sets --scroll, eased).
+ * - Background light wanders as you scroll (sets --ax/--ay/--bx/--by, eased).
  * - Sections further down fade in as they arrive.
  * Motion is skipped for visitors who prefer reduced motion.
  */
@@ -22,15 +22,29 @@ export function PageEffects() {
     onHeader();
     cleanups.push(() => removeEventListener("scroll", onHeader));
 
-    // Background light
+    // Background light: scroll progress (0..1) is eased, then mapped onto a wandering path.
+    // Each orb mixes a slow overall sweep with sine wobbles of different rhythms, so the
+    // movement feels loose rather than mechanical.
     if (!reduce) {
       let target = 0;
       let current = 0;
       let frame = 0;
+      const place = (p: number) => {
+        const w = innerWidth;
+        const h = innerHeight;
+        const ax = -0.3 * w * p + 0.09 * w * Math.sin(p * 7.3 + 1.1) + 0.04 * w * Math.sin(p * 17.9);
+        const ay = 0.45 * h * p + 0.12 * h * Math.sin(p * 5.2 + 0.4) + 0.05 * h * Math.cos(p * 13.1);
+        const bx = 0.25 * w * p + 0.1 * w * Math.cos(p * 6.1 + 2.0) + 0.04 * w * Math.sin(p * 15.7);
+        const by = -0.3 * h * p + 0.11 * h * Math.sin(p * 8.4 + 0.9) + 0.05 * h * Math.cos(p * 11.3);
+        root.style.setProperty("--ax", `${ax.toFixed(1)}px`);
+        root.style.setProperty("--ay", `${ay.toFixed(1)}px`);
+        root.style.setProperty("--bx", `${bx.toFixed(1)}px`);
+        root.style.setProperty("--by", `${by.toFixed(1)}px`);
+      };
       const step = () => {
-        current += (target - current) * 0.06;
-        root.style.setProperty("--scroll", current.toFixed(4));
-        frame = Math.abs(target - current) > 0.0005 ? requestAnimationFrame(step) : 0;
+        current += (target - current) * 0.05;
+        place(current);
+        frame = Math.abs(target - current) > 0.0004 ? requestAnimationFrame(step) : 0;
       };
       const read = () => {
         const max = Math.max(1, root.scrollHeight - innerHeight);
@@ -40,6 +54,7 @@ export function PageEffects() {
       addEventListener("scroll", read, { passive: true });
       addEventListener("resize", read);
       read();
+      place(current);
       cleanups.push(() => {
         removeEventListener("scroll", read);
         removeEventListener("resize", read);

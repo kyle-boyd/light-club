@@ -114,7 +114,10 @@ p {
 }
 
 /* ---------- Background light ---------- */
-/* Two very soft glows on a fixed layer; PageEffects sets --scroll (0 at top, 1 at bottom). */
+/* Two very soft glows on a fixed layer.
+   - Each orb's wrapper is moved by PageEffects as you scroll (--ax/--ay, --bx/--by),
+     along a wandering path rather than a straight line.
+   - Inside, the glow itself drifts slowly on its own, even when nothing is scrolling. */
 .light {
   position: fixed;
   inset: 0;
@@ -122,27 +125,49 @@ p {
   pointer-events: none;
   overflow: hidden;
 }
-.light::before,
-.light::after {
+.orb {
+  position: absolute;
+  aspect-ratio: 1;
+  will-change: transform;
+}
+.orb::before {
   content: "";
   position: absolute;
+  inset: 0;
   border-radius: 50%;
-  aspect-ratio: 1;
   background: radial-gradient(closest-side, var(--glow), transparent);
   will-change: transform;
 }
-.light::before {
+.orb-a {
   width: min(1100px, 150vw);
   top: -35vh;
   right: -20vw;
-  transform: translate3d(calc(var(--scroll, 0) * -38vw), calc(var(--scroll, 0) * 55vh), 0);
+  transform: translate3d(var(--ax, 0px), var(--ay, 0px), 0);
 }
-.light::after {
+.orb-a::before {
+  animation: drift-a 46s ease-in-out infinite alternate;
+}
+.orb-b {
   width: min(800px, 120vw);
   bottom: -45vh;
   left: -25vw;
   opacity: 0.7;
-  transform: translate3d(calc(var(--scroll, 0) * 30vw), calc(var(--scroll, 0) * -35vh), 0);
+  transform: translate3d(var(--bx, 0px), var(--by, 0px), 0);
+}
+.orb-b::before {
+  animation: drift-b 58s ease-in-out infinite alternate;
+}
+@keyframes drift-a {
+  0% { transform: translate(0, 0) scale(1); }
+  30% { transform: translate(-4vw, 3vh) scale(1.05); }
+  65% { transform: translate(2vw, 6vh) scale(0.97); }
+  100% { transform: translate(-3vw, -2vh) scale(1.03); }
+}
+@keyframes drift-b {
+  0% { transform: translate(0, 0) scale(1); }
+  35% { transform: translate(5vw, -3vh) scale(1.06); }
+  70% { transform: translate(-2vw, -6vh) scale(0.96); }
+  100% { transform: translate(3vw, 2vh) scale(1.02); }
 }
 main,
 footer {

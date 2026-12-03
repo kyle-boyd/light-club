@@ -33,7 +33,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <div className="light" aria-hidden="true" />
+        <div className="light" aria-hidden="true">
+          <div className="orb orb-a" />
+          <div className="orb orb-b" />
+        </div>
         {children}
       </body>
     </html>
