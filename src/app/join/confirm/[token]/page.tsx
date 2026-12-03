@@ -19,11 +19,13 @@ export default async function ConfirmPage({ params }: { params: Promise<{ token:
   const contactEmail = config.contactEmail;
 
   let problem: JoinProblem | null = null;
+  let displayName = "";
   try {
     const s = await inspectConfirmation(token);
     if (s.state === "invalid") problem = "confirmInvalid";
     else if (s.state === "expired") problem = "confirmExpired";
     else if (s.state === "already_confirmed") problem = "alreadyConfirmed";
+    else if (s.state === "ready") displayName = s.displayName;
   } catch (err) {
     console.error("inspectConfirmation failed", err instanceof Error ? err.message : err);
     problem = "error";
@@ -34,7 +36,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ token:
       {problem ? (
         <StateMessage problem={problem} contactEmail={contactEmail} />
       ) : (
-        <ConfirmPanel token={token} contactEmail={contactEmail} />
+        <ConfirmPanel token={token} contactEmail={contactEmail} displayName={displayName} />
       )}
     </JoinShell>
   );

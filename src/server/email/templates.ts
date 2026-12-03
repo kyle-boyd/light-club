@@ -48,19 +48,19 @@ const linkList = (links: IssuedLink[]) =>
 export function confirmationEmail(name: string, confirmUrl: string): Rendered {
   const days = config.invitationCooldownDays;
   return {
-    subject: "Confirm you're joining Light Club",
+    subject: "Confirm your email for Light Club",
     text: [
       `Hi ${name},`,
       "",
-      "One more step. Open this link and tap the button to finish joining:",
+      "Open this link to confirm your email and finish joining Light Club:",
       confirmUrl,
       "",
       `The link works for ${days} days. If you didn't ask to join, ignore this email and nothing happens.`,
     ].join("\n"),
     html: frame(
-      h("One more step.") +
-        p(`Hi ${escapeHtml(name)}, tap below to finish joining Light Club.`) +
-        button(confirmUrl, "Finish joining") +
+      h("Confirm your email.") +
+        p(`Hi ${escapeHtml(name)}, tap below to confirm your email and finish joining Light Club.`) +
+        button(confirmUrl, "Confirm email") +
         p(`<span style="color:#6b645a;">Or paste this into your browser:<br><span style="word-break:break-all;">${escapeHtml(confirmUrl)}</span></span>`) +
         p(`<span style="color:#6b645a;">The link works for ${days} days. If you didn't ask to join, ignore this email and nothing happens.</span>`),
     ),

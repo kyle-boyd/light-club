@@ -9,7 +9,15 @@ import { StateMessage } from "./StateMessage";
 const c = join.confirm;
 const w = join.welcome;
 
-export function ConfirmPanel({ token, contactEmail }: { token: string; contactEmail: string }) {
+export function ConfirmPanel({
+  token,
+  contactEmail,
+  displayName,
+}: {
+  token: string;
+  contactEmail: string;
+  displayName: string;
+}) {
   const [state, action, pending] = useActionState<ConfirmJoinState, FormData>(confirmJoinAction.bind(null, token), {
     status: "idle",
   });
@@ -22,8 +30,7 @@ export function ConfirmPanel({ token, contactEmail }: { token: string; contactEm
   return (
     <form action={action} className="confirm">
       <h1 className="page-h">
-        {c.headline.before}
-        <em>{c.headline.accent}</em>
+        <em>{c.welcome(displayName)}</em>
       </h1>
       <p>{c.body}</p>
       {state.status === "problem" ? (

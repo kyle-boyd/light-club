@@ -83,14 +83,15 @@ export const join = {
   },
   checkEmail: {
     headline: { before: "Check your ", accent: "email." },
-    body: (email: string) => `We sent a confirmation link to ${email}. Open it and tap the button to finish joining.`,
+    body: (email: string) => `We sent a link to ${email}. Open it to confirm your email and finish joining.`,
     resent: "We sent a fresh link. The earlier one won't work any more.",
     help: "Nothing there? Check spam, or fill in the form again with the same email and we'll send another.",
   },
   confirm: {
-    headline: { before: "One more ", accent: "tap." },
-    body: "Confirm and we'll set you up with your circle and your five invitation links.",
-    button: "Confirm and join",
+    // Shown after the email link is opened. Greets them by name; the button finishes joining.
+    welcome: (name: string) => `Welcome, ${name}.`,
+    body: "Thanks for confirming your email. Tap below to finish joining and get your five invitation links.",
+    button: "Join and get my links",
     working: "Joining…",
   },
   welcome: {
