@@ -38,6 +38,27 @@ export function ConfirmPanel({ token, contactEmail }: { token: string; contactEm
   );
 }
 
+/**
+ * Shows a link so the distinctive end (/i/code) is always visible: the domain shrinks
+ * first. The whole thing is one selectable unit, as a fallback if copying is blocked.
+ */
+function LinkText({ url, slot }: { url: string; slot: number }) {
+  const bare = url.replace(/^https?:\/\//, "");
+  const cut = bare.indexOf("/");
+  const host = cut === -1 ? bare : bare.slice(0, cut);
+  const path = cut === -1 ? "" : bare.slice(cut);
+  return (
+    <span className="links-url" aria-label={`Invitation link ${slot}: ${url}`} title={url}>
+      <span className="links-host" aria-hidden="true">
+        {host}
+      </span>
+      <span className="links-path" aria-hidden="true">
+        {path}
+      </span>
+    </span>
+  );
+}
+
 async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -75,13 +96,7 @@ function Welcome({ links, emailed }: { links: IssuedLink[]; emailed: boolean }) 
         {links.map((l) => (
           <li key={l.slot}>
             <span className="links-n mono">{String(l.slot).padStart(2, "0")}</span>
-            <input
-              className="links-url"
-              readOnly
-              value={l.url}
-              aria-label={`Invitation link ${l.slot}`}
-              onFocus={(e) => e.currentTarget.select()}
-            />
+            <LinkText url={l.url} slot={l.slot} />
             <button type="button" className="b2 copy" onClick={() => copy(l.slot)}>
               {copied === l.slot ? w.copied : w.copy}
             </button>
@@ -96,7 +111,12 @@ function Welcome({ links, emailed }: { links: IssuedLink[]; emailed: boolean }) 
       <p className="visually-hidden" aria-live="polite">
         {copied === "all" ? w.copiedAll : copied ? `${w.copied} link ${copied}` : ""}
       </p>
-      {failed ? <p className="field-error">Your browser blocked copying. Select a link and copy it by hand.</p> : null}
+      {failed ? (
+        <div className="field-error">
+          <p>Your browser blocked copying. Here are the links to copy by hand:</p>
+          <pre className="links-plain">{links.map((l) => l.url).join("\n")}</pre>
+        </div>
+      ) : null}
       <p className="statement nudge">{w.nudge}</p>
     </div>
   );

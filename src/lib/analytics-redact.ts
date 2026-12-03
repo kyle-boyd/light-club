@@ -14,5 +14,6 @@ export function redactAnalyticsUrl(raw: string): string | null {
   let safe = path;
   if (path.startsWith("/join/confirm/")) safe = "/join/confirm/[token]";
   else if (path.startsWith("/join/")) safe = "/join/[token]";
+  else if (path.startsWith("/i/")) safe = "/i/[token]";
   return `${u.origin}${safe}`;
 }

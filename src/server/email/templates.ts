@@ -35,10 +35,15 @@ const h = (html: string) =>
   `<h1 style="margin:0 0 20px;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:normal;font-size:30px;line-height:1.15;">${html}</h1>`;
 const button = (url: string, label: string) =>
   `<p style="margin:24px 0;"><a href="${escapeHtml(url)}" style="display:inline-block;background:#1b1815;color:#f4f0e8;text-decoration:none;padding:14px 22px;border-radius:12px;font-family:Menlo,Consolas,monospace;font-size:13px;letter-spacing:.08em;text-transform:uppercase;">${label}</a></p>`;
+/** Each link labelled ("Invitation 6") with the short address shown in full, so it's easy to copy. */
 const linkList = (links: IssuedLink[]) =>
-  `<ol style="margin:0 0 20px;padding:0 0 0 22px;font-family:Menlo,Consolas,monospace;font-size:13px;line-height:1.5;">${links
-    .map((l) => `<li style="margin:0 0 10px;word-break:break-all;"><a href="${escapeHtml(l.url)}" style="color:#1b1815;">${escapeHtml(l.url)}</a></li>`)
-    .join("")}</ol>`;
+  `<table role="presentation" style="border-collapse:collapse;margin:0 0 20px;width:100%;">${links
+    .map(
+      (l) =>
+        `<tr><td style="padding:8px 14px 8px 0;white-space:nowrap;vertical-align:top;color:#6b645a;font-size:14px;">Invitation ${l.slot}</td>` +
+        `<td style="padding:8px 0;font-family:Menlo,Consolas,monospace;font-size:14px;word-break:break-all;"><a href="${escapeHtml(l.url)}" style="color:#1b1815;">${escapeHtml(l.url)}</a></td></tr>`,
+    )
+    .join("")}</table>`;
 
 export function confirmationEmail(name: string, confirmUrl: string): Rendered {
   const days = config.invitationCooldownDays;
@@ -93,7 +98,7 @@ export function welcomeEmail(
       FRIDAY,
       "",
       `Your ${links.length === 1 ? "invitation link" : `${links.length} invitation links`}. Each works once. Send them however you like: by text, email, or in person. Then start a group text with the people who join. Keep it small; six is plenty.`,
-      ...links.map((l) => `${l.slot}. ${l.url}`),
+      ...links.map((l) => `Invitation ${l.slot}: ${l.url}`),
       "",
       "Save this email. We only store scrambled versions of these links, so we can't show them to you again.",
     ].join("\n"),

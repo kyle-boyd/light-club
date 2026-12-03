@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // Pages that show personal data or secrets must never be cached by browsers or proxies.
       { source: "/join/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      { source: "/i/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       { source: "/admin/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       { source: "/admin", headers: [{ key: "Cache-Control", value: "no-store" }] },
     ];

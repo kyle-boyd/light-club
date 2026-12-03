@@ -23,7 +23,7 @@ describe("issuing invitations", () => {
     expect(f.links).toHaveLength(5);
     expect(new Set(f.tokens).size).toBe(5);
     expect(f.links.map((l) => l.slot)).toEqual([1, 2, 3, 4, 5]);
-    expect(f.links[0].url).toMatch(/^https:\/\/lightclub\.test\/join\/[A-Za-z0-9_-]{43}$/);
+    expect(f.links[0].url).toMatch(/^https:\/\/lightclub\.test\/i\/[23456789a-hjkmnp-z]{14}$/);
     const rows = await q<{ inviter_member_id: string; circle_id: string | null; status: string }>(
       "select inviter_member_id, circle_id, status from invitations",
     );
@@ -41,6 +41,28 @@ describe("issuing invitations", () => {
     const f = await founder();
     const dump = JSON.stringify(await q("select * from invitations"));
     for (const t of f.tokens) expect(dump).not.toContain(t);
+  });
+});
+
+describe("short links", () => {
+  it("new codes are 14 characters with no look-alikes, and unique", async () => {
+    const f = await founder();
+    for (const t of f.tokens) {
+      expect(t).toHaveLength(14);
+      expect(t).not.toMatch(/[01ilo]|[A-Z]/);
+    }
+  });
+
+  it("long-form links issued before short codes still work", async () => {
+    const f = await founder();
+    const old = generateToken();
+    const { hashToken } = await import("@/server/tokens");
+    await q(
+      `insert into invitations (token_hash, inviter_member_id, slot_number) values ('${hashToken(old)}', '${f.member.id}', 6)`,
+    );
+    expect(await inspectInvitation(old)).toEqual({ state: "valid", inviterName: "Founder" });
+    const r = await confirmJoin(await start(old, "Ana", "ana@example.com"));
+    expect(r.status).toBe("joined");
   });
 });
 

@@ -708,18 +708,30 @@ button.b1:disabled {
   color: var(--dim);
 }
 .links-url {
-  font: 400 0.92rem/1.4 var(--label);
-  color: var(--fg);
-  background: transparent;
-  border: 0;
-  padding: 6px 0;
+  display: flex;
   min-width: 0;
-  width: 100%;
-  text-overflow: ellipsis;
+  font: 400 0.92rem/1.4 var(--label);
+  user-select: all;
+  -webkit-user-select: all;
 }
-.links-url:focus-visible {
-  outline: 1.5px solid var(--fg);
-  outline-offset: 2px;
+.links-host {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim);
+}
+.links-path {
+  flex: none;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.links-plain {
+  font: 400 0.85rem/1.6 var(--label);
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: all;
+  -webkit-user-select: all;
 }
 button.copy {
   background: transparent;

@@ -29,6 +29,13 @@ describe("email content", () => {
     }
   });
 
+  it("labels each link and shows the address in full", () => {
+    const m = welcomeEmail("Ana", links);
+    expect(m.text).toContain("Invitation 3: https://lightclub.test/join/token3");
+    expect(m.html).toContain("Invitation 3");
+    expect(m.html).toContain(">https://lightclub.test/join/token3</a>");
+  });
+
   it("escapes names in HTML", () => {
     const m = welcomeEmail(`<script>alert("x")</script>`, links);
     expect(m.html).not.toContain("<script>");

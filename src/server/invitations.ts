@@ -23,7 +23,15 @@ import { and, eq, inArray, lt, max } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { getDb, type Tx } from "./db/client";
 import { invitations, joinRequests, members, type Invitation } from "./db/schema";
-import { confirmationUrl, generateToken, hashToken, invitationUrl, looksLikeToken } from "./tokens";
+import {
+  confirmationUrl,
+  generateInviteToken,
+  generateToken,
+  hashToken,
+  invitationUrl,
+  looksLikeInviteToken,
+  looksLikeToken,
+} from "./tokens";
 import { normalizeEmail, validateJoinInput, type FieldErrors } from "./validation";
 
 export type IssuedLink = { slot: number; url: string };
@@ -44,7 +52,7 @@ function isStalePending(inv: Invitation, at: Date) {
 }
 
 async function issueInvitations(tx: Tx, inviterMemberId: string, slots: number[]): Promise<IssuedLink[]> {
-  const issued = slots.map((slot) => ({ slot, raw: generateToken() }));
+  const issued = slots.map((slot) => ({ slot, raw: generateInviteToken() }));
   if (issued.length) {
     await tx
       .insert(invitations)
@@ -71,7 +79,7 @@ export type InvitationState =
   | { state: "invalid" };
 
 export async function inspectInvitation(rawToken: string): Promise<InvitationState> {
-  if (!looksLikeToken(rawToken)) return { state: "invalid" };
+  if (!looksLikeInviteToken(rawToken)) return { state: "invalid" };
   const db = getDb();
   const [row] = await db
     .select({ inv: invitations, inviterName: members.displayName, inviterStatus: members.status })
@@ -114,7 +122,7 @@ export async function startJoin(
 ): Promise<StartJoinResult> {
   const parsed = validateJoinInput(input);
   if (!parsed.ok) return { status: "invalid_input", errors: parsed.errors };
-  if (!looksLikeToken(rawToken)) return { status: "invalid" };
+  if (!looksLikeInviteToken(rawToken)) return { status: "invalid" };
   const { displayName, email } = parsed.value;
   const emailNormalized = normalizeEmail(email);
 
@@ -343,7 +351,7 @@ export async function expireStalePending(at: Date = now()): Promise<ReplacedInvi
 
     const out: ReplacedInvitation[] = [];
     for (const old of stale) {
-      const raw = generateToken();
+      const raw = generateInviteToken();
       await tx.insert(invitations).values({
         tokenHash: hashToken(raw),
         inviterMemberId: old.inviterMemberId,
@@ -408,7 +416,7 @@ export async function reissueAvailableInvitations(memberId: string): Promise<Iss
       .where(inArray(invitations.id, live.map((i) => i.id)));
     const links: IssuedLink[] = [];
     for (const old of live) {
-      const raw = generateToken();
+      const raw = generateInviteToken();
       await tx.insert(invitations).values({
         tokenHash: hashToken(raw),
         inviterMemberId: old.inviterMemberId,
@@ -444,7 +452,7 @@ export async function revokeInvitation(
       .set({ status: "expired" })
       .where(and(eq(joinRequests.invitationId, invitationId), eq(joinRequests.status, "open")));
     if (!opts.replace) return { revoked: true, replacement: null };
-    const raw = generateToken();
+    const raw = generateInviteToken();
     await tx.insert(invitations).values({
       tokenHash: hashToken(raw),
       inviterMemberId: old.inviterMemberId,
