@@ -939,6 +939,18 @@ button.copy:hover {
 }
 
 
+/* Phones: the frosted header fades in at its top edge, so it meets the status-bar strip
+   (where Safari shows the page softly through) without a hard line. */
+@media (hover: none) and (pointer: coarse) {
+  .site-header {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 40px), transparent);
+  }
+  .site-header.scrolled .wrap {
+    padding-top: 18px;
+  }
+}
+
 /* Phones: no grain texture (it can't reach the status-bar/toolbar areas, and reads as a film). */
 @media (hover: none) and (pointer: coarse) {
   /* Keep the full-screen fixed layer, just without the texture. iOS Safari 26 decides how to
