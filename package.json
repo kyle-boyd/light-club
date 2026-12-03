@@ -4,18 +4,20 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "tsx scripts/migrate.ts --if-configured && next build",
     "start": "next start",
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "test": "vitest run",
     "seed:founder": "tsx scripts/seed-founder.ts",
-    "invitations:expire": "tsx scripts/expire-invitations.ts"
+    "invitations:expire": "tsx scripts/expire-invitations.ts",
+    "admin": "tsx scripts/admin.ts"
   },
   "dependencies": {
     "drizzle-orm": "~0.44.7",
     "next": "15.5.29",
+    "nodemailer": "~6.10.1",
     "postgres": "~3.4.10",
     "react": "19.1.0",
     "react-dom": "19.1.0"
@@ -23,6 +25,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@types/node": "^20",
+    "@types/nodemailer": "~6.4.24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^16.6.1",

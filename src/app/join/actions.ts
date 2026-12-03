@@ -1,6 +1,6 @@
 "use server";
 
-import { sendConfirmationEmail, sendWelcomeEmail } from "@/server/email";
+import { sendConfirmationEmail, sendWelcomeEmail } from "@/server/email/send";
 import { confirmJoin, startJoin, type IssuedLink } from "@/server/invitations";
 import { allow } from "@/server/rate-limit";
 import type { FieldErrors } from "@/server/validation";
@@ -36,7 +36,7 @@ export async function startJoinAction(token: string, _prev: StartJoinState, form
     const r = await startJoin(token, { ...values, commitment: form.get("commitment") });
     switch (r.status) {
       case "confirmation_needed": {
-        const sent = await sendConfirmationEmail(r.email, r.displayName, r.confirmUrl);
+        const sent = await sendConfirmationEmail(r.email, r.displayName, r.confirmUrl, r.joinRequestId);
         if (!sent.ok) return { status: "problem", problem: "emailFailed" };
         return { status: "sent", email: r.email, resent: r.resent };
       }
@@ -65,7 +65,7 @@ export async function confirmJoinAction(token: string, _prev: ConfirmJoinState):
     switch (r.status) {
       case "joined": {
         // The join already happened. If the email fails, the links on screen are the backup.
-        const sent = await sendWelcomeEmail(r.member.email, r.member.displayName, r.links).catch(() => ({ ok: false }));
+        const sent = await sendWelcomeEmail(r.member.email, r.member.displayName, r.links, r.member.id).catch(() => ({ ok: false }));
         if (!sent.ok) console.error("welcome email not sent", { memberId: r.member.id });
         return { status: "joined", displayName: r.member.displayName, links: r.links, emailed: sent.ok };
       }

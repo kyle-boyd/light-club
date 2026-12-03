@@ -132,7 +132,14 @@ export async function inspectInvitation(rawToken: string): Promise<InvitationSta
 // -----------------------------------------------------------------------------
 
 export type StartJoinResult =
-  | { status: "confirmation_needed"; email: string; displayName: string; confirmUrl: string; resent: boolean }
+  | {
+      status: "confirmation_needed";
+      joinRequestId: string;
+      email: string;
+      displayName: string;
+      confirmUrl: string;
+      resent: boolean;
+    }
   | { status: "invalid_input"; errors: FieldErrors }
   | { status: "email_taken" }
   | { status: "pending" }
@@ -183,15 +190,25 @@ export async function startJoin(
       if (!open || open.emailNormalized !== emailNormalized) return { status: "pending" };
       await tx.update(joinRequests).set({ status: "superseded" }).where(eq(joinRequests.id, open.id));
       // The cooldown keeps running from the first attempt; asking again doesn't extend it.
-      await tx.insert(joinRequests).values({
-        invitationId: inv.id,
-        displayName,
+      const [req] = await tx
+        .insert(joinRequests)
+        .values({
+          invitationId: inv.id,
+          displayName,
+          email,
+          emailNormalized,
+          confirmTokenHash: hashToken(confirmRaw),
+          commitmentAcceptedAt: at,
+        })
+        .returning({ id: joinRequests.id });
+      return {
+        status: "confirmation_needed",
+        joinRequestId: req.id,
         email,
-        emailNormalized,
-        confirmTokenHash: hashToken(confirmRaw),
-        commitmentAcceptedAt: at,
-      });
-      return { status: "confirmation_needed", email, displayName, confirmUrl: confirmationUrl(confirmRaw), resent: true };
+        displayName,
+        confirmUrl: confirmationUrl(confirmRaw),
+        resent: true,
+      };
     }
 
     // Available: check the circle still has room before reserving the link.
@@ -207,15 +224,25 @@ export async function startJoin(
         updatedAt: at,
       })
       .where(eq(invitations.id, inv.id));
-    await tx.insert(joinRequests).values({
-      invitationId: inv.id,
-      displayName,
+    const [req] = await tx
+      .insert(joinRequests)
+      .values({
+        invitationId: inv.id,
+        displayName,
+        email,
+        emailNormalized,
+        confirmTokenHash: hashToken(confirmRaw),
+        commitmentAcceptedAt: at,
+      })
+      .returning({ id: joinRequests.id });
+    return {
+      status: "confirmation_needed",
+      joinRequestId: req.id,
       email,
-      emailNormalized,
-      confirmTokenHash: hashToken(confirmRaw),
-      commitmentAcceptedAt: at,
-    });
-    return { status: "confirmation_needed", email, displayName, confirmUrl: confirmationUrl(confirmRaw), resent: false };
+      displayName,
+      confirmUrl: confirmationUrl(confirmRaw),
+      resent: false,
+    };
   });
 }
 

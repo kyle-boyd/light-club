@@ -4,7 +4,7 @@ import { closeDb, getDb } from "@/server/db/client";
 
 beforeEach(async () => {
   await getDb().execute(
-    sql.raw("truncate join_requests, circle_memberships, invitations, circles, members, rate_limits restart identity cascade"),
+    sql.raw("truncate email_events, join_requests, circle_memberships, invitations, circles, members, rate_limits restart identity cascade"),
   );
 });
 

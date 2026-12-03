@@ -178,3 +178,25 @@ export const rateLimits = pgTable(
   },
   (t) => [uniqueIndex("rate_limits_key_window_key").on(t.key, t.windowStart)],
 );
+
+export const emailStatus = pgEnum("email_status", ["sent", "failed"]);
+
+/**
+ * One row per email we try to send, for troubleshooting ("did my welcome email go out?").
+ * Message bodies are not stored, because they contain invitation links.
+ */
+export const emailEvents = pgTable(
+  "email_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    type: text("type").notNull(), // confirmation | welcome | welcome_reissue | replacement_link
+    toEmail: text("to_email").notNull(),
+    memberId: uuid("member_id").references(() => members.id),
+    joinRequestId: uuid("join_request_id").references(() => joinRequests.id),
+    status: emailStatus("status").notNull(),
+    providerMessageId: text("provider_message_id"),
+    error: text("error"),
+    createdAt: created(),
+  },
+  (t) => [index("email_events_member_idx").on(t.memberId), index("email_events_created_idx").on(t.createdAt)],
+);

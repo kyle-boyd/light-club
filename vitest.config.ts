@@ -15,6 +15,8 @@ export default defineConfig({
       INVITATION_COOLDOWN_DAYS: "14",
       CIRCLE_MIN_MEMBERS: "2",
       CIRCLE_MAX_MEMBERS: "6",
+      EMAIL_TRANSPORT: "json",
+      CONTACT_EMAIL: "hello@lightclub.test",
     },
   },
 });
