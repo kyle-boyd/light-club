@@ -184,8 +184,17 @@ footer {
   right: 0;
   z-index: 50;
   padding-top: env(safe-area-inset-top, 0px);
+  /* An extra strip below the nav where the frost fades out (no hard bottom edge). */
+  padding-bottom: 28px;
   background-color: transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  /* The fade strip must not block taps on the page beneath it. */
+  pointer-events: none;
   transition: background-color 0.35s ease, -webkit-backdrop-filter 0.35s ease, backdrop-filter 0.35s ease;
+}
+.site-header > * {
+  pointer-events: auto;
 }
 /* The frost sits on the header itself (not a pseudo-element) so iOS Safari can read its colour
    and tint the status-bar strip above the page to match, instead of showing content through it. */
@@ -193,26 +202,6 @@ footer {
   background-color: color-mix(in srgb, var(--bg) 78%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
   backdrop-filter: blur(18px) saturate(1.2);
-}
-/* A short feathered fade below the header, so there's no hard bottom edge. */
-.site-header::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 28px;
-  pointer-events: none;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 78%, transparent), transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
-  mask-image: linear-gradient(to bottom, #000, transparent);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-.site-header.scrolled::after {
-  opacity: 1;
 }
 .site-header .wrap {
   display: flex;
