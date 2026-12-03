@@ -12,6 +12,7 @@ import { useEffect } from "react";
 export function PageEffects() {
   useEffect(() => {
     const root = document.documentElement;
+    syncThemeColor(root.dataset.theme);
     const header = document.querySelector<HTMLElement>(".site-header");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const cleanups: Array<() => void> = [];
@@ -107,12 +108,33 @@ export function PageEffects() {
   return null;
 }
 
+const THEME_COLORS = { light: "#f4f0e8", dark: "#0d0c0a" } as const;
+
+/**
+ * Point the browser's theme colour (which Safari uses around the status bar) at the
+ * chosen theme. Without this it follows the phone's setting, not the site's toggle.
+ */
+function syncThemeColor(theme: string | undefined) {
+  const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+  metas.forEach((m) => {
+    if (!m.dataset.media) m.dataset.media = m.getAttribute("media") ?? "";
+    if (theme === "light" || theme === "dark") {
+      m.removeAttribute("media");
+      m.content = THEME_COLORS[theme];
+    } else {
+      if (m.dataset.media) m.setAttribute("media", m.dataset.media);
+      m.content = m.dataset.media.includes("dark") ? THEME_COLORS.dark : THEME_COLORS.light;
+    }
+  });
+}
+
 export function ThemeToggle() {
   const toggle = () => {
     const root = document.documentElement;
     const current = root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const next = current === "dark" ? "light" : "dark";
     root.dataset.theme = next;
+    syncThemeColor(next);
     try {
       localStorage.setItem("lc-theme", next);
     } catch {
