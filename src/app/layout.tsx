@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, IBM_Plex_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { brand } from "@/content/site";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 
 // Newsreader italic for headings; Hanken Grotesk for reading; Plex Mono for labels and buttons.
 const display = Newsreader({ subsets: ["latin"], style: "italic", axes: ["opsz"], variable: "--font-display" });
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <div className="orb orb-b" />
         </div>
         {children}
+        <SiteAnalytics />
       </body>
     </html>
   );

@@ -38,7 +38,7 @@ export default function PrivacyPage() {
               <h2>What we don&apos;t do</h2>
               <ul>
                 <li>No tracking of your phone, screen time, or check-ins. Those stay in your group text.</li>
-                <li>No analytics or advertising trackers.</li>
+                <li>No advertising trackers. We count page visits anonymously, with no cookies and no tracking across sites; invitation links are never recorded.</li>
                 <li>No newsletters, reminders, or marketing emails.</li>
                 <li>No public member list. Nobody can look you up here.</li>
                 <li>No selling or sharing your information.</li>
