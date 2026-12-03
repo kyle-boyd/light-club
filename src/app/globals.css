@@ -942,6 +942,18 @@ button.copy:hover {
 /* Content blurs and fades out as it reaches the bottom of the screen, matching the frosted
    header at the top. Touch screens only; it never blocks taps. */
 
+/* Phones: the frosted header also fades in at its top edge, so it meets Safari's
+   status-bar strip softly instead of with a hard line. */
+@media (hover: none) and (pointer: coarse) {
+  .site-header {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 40px), transparent);
+  }
+  .site-header.scrolled .wrap {
+    padding-top: 18px;
+  }
+}
+
 /* Phones: no grain. Safari paints the status-bar and toolbar areas a flat colour, so
    texture would stop short of the screen edges; a clean page looks better there. */
 @media (hover: none) and (pointer: coarse) {
