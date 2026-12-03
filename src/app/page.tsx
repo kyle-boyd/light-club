@@ -1,4 +1,4 @@
-import { friday, hero, network } from "@/content/site";
+import { faq, friday, hero, network } from "@/content/site";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 
 export default function Home() {
@@ -73,6 +73,43 @@ export default function Home() {
                 <em>{network.headline.accent}</em>
               </h2>
               <p className="measure">{network.body}</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="s" id="questions" aria-labelledby="faq-h">
+          <div className="wrap row">
+            <p className="index mono">{faq.label}</p>
+            <div className="col wide reveal">
+              <h2 id="faq-h">{faq.headline}</h2>
+              <div className="faq">
+                {faq.items.map((item) => (
+                  <details key={item.q}>
+                    <summary>{item.q}</summary>
+                    <div className="faq-a">
+                      {item.a.map((block, i) =>
+                        typeof block === "string" ? (
+                          <p key={i}>{block}</p>
+                        ) : (
+                          <ul key={i}>
+                            {block.list.map((b, j) => (
+                              <li key={j}>
+                                {typeof b === "string" ? (
+                                  b
+                                ) : (
+                                  <>
+                                    <b>{b.lead}</b> {b.text}
+                                  </>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        ),
+                      )}
+                    </div>
+                  </details>
+                ))}
+              </div>
             </div>
           </div>
         </section>

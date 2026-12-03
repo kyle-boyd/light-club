@@ -13,6 +13,7 @@ export const nav = [
   { label: "What we do", href: "/#what" },
   { label: "Fridays", href: "/#fridays" },
   { label: "The network", href: "/#network" },
+  { label: "Questions", href: "/#questions" },
 ];
 export const navKey = { label: "Got a link?", href: "/#join" };
 
@@ -54,6 +55,84 @@ export const network = {
   headline: { before: "The world's least profitable ", accent: "pyramid scheme." },
   body:
     "When you join, you get five invitation links. Give them to people you'd actually want to hear from on a Friday morning. Send them by text, email, or a napkin. Start a group text with them: that's your circle. Keep it small; six is plenty. They invite their own people, so the circles overlap and spread, and the whole thing looks nothing like a pyramid.",
+};
+
+/**
+ * FAQ. Each answer is a list of blocks: a paragraph (string) or a bullet list
+ * ({ list: [...] }). Bullets can start with a bold lead-in ({ lead, text }).
+ */
+type Bullet = string | { lead: string; text: string };
+type Block = string | { list: Bullet[] };
+export const faq: { label: string; headline: string; items: { q: string; a: Block[] }[] } = {
+  label: "Questions",
+  headline: "How it all works.",
+  items: [
+    {
+      q: "Who's in my circle?",
+      a: [
+        "Whoever you text on Friday mornings. Light Club doesn't assign you a group. Your circle is a group text that you and your friends start yourselves.",
+        "You'll usually be in:",
+        {
+          list: [
+            { lead: "The one you were invited into.", text: "Text the person who invited you, and they'll add you to their group." },
+            { lead: "One or two you start.", text: "When people join with your invitation links, start a group text with them." },
+          ],
+        },
+      ],
+    },
+    {
+      q: "How many circles can I have?",
+      a: [
+        "Ideally, the one you were invited into, plus one or a few that you start. We suggest starting with one or two. Each circle means reading a few more prayer requests on Friday and actually praying for those people, so only start as many as you'll really show up for. You can always start another later.",
+      ],
+    },
+    {
+      q: "Where's the app?",
+      a: [
+        "There isn't one. That's kind of the point. Everything happens on paper and in your group texts: a physical Bible, a prayer, and a message to your circle on Friday morning. Light Club doesn't track your score, remind you, or count your streak. Your circle does that, the old-fashioned way.",
+      ],
+    },
+    {
+      q: "How do I actually do it?",
+      a: [
+        "Every morning, before you look at or use your phone, read a physical Bible and pray. There's no reading plan and no minimum: a chapter or a verse, a minute of prayer or twenty. What matters is that God gets the first word, not your phone.",
+        "A few things that help:",
+        {
+          list: [
+            "Keep your Bible where you wake up.",
+            "Charge your phone in another room, and use a cheap alarm clock.",
+            "Decide where you'll start reading the night before.",
+          ],
+        },
+      ],
+    },
+    {
+      q: "How does it work on Friday?",
+      a: [
+        "There's no official start, no organizer and no reminder. We're an organic connection of people. On Friday morning, whoever in your circle texts first gets it going. Share:",
+        {
+          list: [
+            {
+              lead: "Your score:",
+              text: "how many of the last seven days you read and prayed before opening your phone, 0 to 7. Be honest.",
+            },
+            {
+              lead: "One prayer request about you:",
+              text: "not your neighbor's aunt's dog, something you need your brothers and sisters to pray for.",
+            },
+          ],
+        },
+        "Then read everyone else's, and actually pray for them.",
+        "And because most people are in more than one circle, one Friday text sets off the next, and the next: a chain of group threads, praying for each other, maybe all the way around the world.",
+      ],
+    },
+    {
+      q: "What if I miss a day?",
+      a: [
+        "Then you miss a day. It happens. Tell your circle on Friday, honestly, and start again the next morning. 2/7 is just as welcome here as 7/7. The point isn't a perfect streak. It's giving God the first word as often as you can, with friends who'll pray for you either way.",
+      ],
+    },
+  ],
 };
 
 export const footer = {
